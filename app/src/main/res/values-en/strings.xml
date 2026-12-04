@@ -66,6 +66,14 @@
     <string name="step_group_title">Choose your queue (group)</string>
     <string name="step_group_subtitle">Select your outage queue for %1$s.</string>
     <string name="find_group_button">Look up your queue online</string>
+    <string name="address_lookup_title">Find queue by address (YASNO)</string>
+    <string name="address_city_label">City or town</string>
+    <string name="address_street_label">Street (at least 3 chars)</string>
+    <string name="address_house_label">House number</string>
+    <string name="address_resolved_group">Found your queue: %1$s</string>
+    <string name="address_not_found">Queue not found for this address</string>
+    <string name="filter_groups_placeholder">Filter queues (e.g. 19)</string>
+    <string name="stale_data_badge">Source update may be delayed</string>
     <string name="step_name_title">Name this place</string>
     <string name="step_name_subtitle">You can add multiple places and switch between them quickly.</string>
     <string name="place_name_label">Place name</string>

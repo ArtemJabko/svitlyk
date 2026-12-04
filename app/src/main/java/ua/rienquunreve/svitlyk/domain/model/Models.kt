@@ -100,4 +100,29 @@ data class RegionSnapshot(
     val updatedAt: Instant?,
     val sourceUrl: String?,
     val fetchedAt: Instant,
+    /** Human-readable name of the source that supplied this snapshot, e.g. "YASNO API". */
+    val sourceName: String? = null,
+    /** Optional operator notice / emergency shutdown banner text. */
+    val notice: String? = null,
+    /** True when the upstream source flagged stale/degraded data (e.g., mirror ok=false). */
+    val isStale: Boolean = false,
 )
+
+/** Natural numeric sort for queue / group IDs: "1.1", "1.2", "2.1", ..., "10.1", ..., "60.1" and "1".."12". */
+object GroupSort {
+    val comparator: Comparator<String> = Comparator { a, b ->
+        val pa = a.split('.')
+        val pb = b.split('.')
+        val len = minOf(pa.size, pb.size)
+        for (i in 0 until len) {
+            val na = pa[i].toIntOrNull()
+            val nb = pb[i].toIntOrNull()
+            val cmp = if (na != null && nb != null) na.compareTo(nb) else pa[i].compareTo(pb[i])
+            if (cmp != 0) return@Comparator cmp
+        }
+        pa.size.compareTo(pb.size)
+    }
+
+    fun sortIds(ids: Iterable<String>): List<String> = ids.sortedWith(comparator)
+    fun sortGroups(groups: Iterable<Group>): List<Group> = groups.sortedWith(compareBy(comparator) { it.id })
+}

@@ -36,6 +36,7 @@ import ua.rienquunreve.svitlyk.ui.screens.PlacesScreen
 import ua.rienquunreve.svitlyk.ui.screens.ScheduleScreen
 import ua.rienquunreve.svitlyk.ui.screens.SettingsScreen
 import ua.rienquunreve.svitlyk.ui.screens.StatsScreen
+import ua.rienquunreve.svitlyk.ui.screens.YasnoLookupCallbacks
 import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
 
 private enum class MainTab(@StringRes val labelRes: Int, val icon: ImageVector) {
@@ -71,6 +72,15 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
         val editingPlace: Place? = remember(editingPlaceId, state.places) {
             editingPlaceId?.let { id -> state.places.firstOrNull { it.id == id } }
         }
+        val yasnoLookup = remember(viewModel) {
+            YasnoLookupCallbacks(
+                configFor = viewModel::yasnoLookupFor,
+                searchCities = viewModel::searchYasnoCities,
+                searchStreets = viewModel::searchYasnoStreets,
+                searchHouses = viewModel::searchYasnoHouses,
+                resolveGroup = viewModel::resolveYasnoGroup,
+            )
+        }
 
         when {
             state.places.isEmpty() -> {
@@ -78,6 +88,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                     regions = viewModel.regions,
                     loadGroups = viewModel::groupsFor,
                     isInitialOnboarding = true,
+                    yasnoLookup = yasnoLookup,
                     onComplete = { name, regionId, groupId, icon ->
                         viewModel.addPlace(name, regionId, groupId, icon)
                     },
@@ -88,6 +99,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                     regions = viewModel.regions,
                     loadGroups = viewModel::groupsFor,
                     isInitialOnboarding = false,
+                    yasnoLookup = yasnoLookup,
                     onCancel = { showAddPlace = false },
                     onComplete = { name, regionId, groupId, icon ->
                         viewModel.addPlace(name, regionId, groupId, icon) {
@@ -103,6 +115,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                     loadGroups = viewModel::groupsFor,
                     isInitialOnboarding = false,
                     editingPlace = editingPlace,
+                    yasnoLookup = yasnoLookup,
                     onCancel = { editingPlaceId = null },
                     onComplete = { name, regionId, groupId, icon ->
                         viewModel.updatePlace(

@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.AppContainer
 import ua.rienquunreve.svitlyk.data.prefs.Settings
 import ua.rienquunreve.svitlyk.data.prefs.ThemeMode
+import ua.rienquunreve.svitlyk.data.provider.AddressOption
+import ua.rienquunreve.svitlyk.data.provider.YasnoLookupConfig
 import ua.rienquunreve.svitlyk.data.repo.FetchState
 import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.Group
@@ -164,6 +166,30 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
     val regions: List<Region> get() = container.registry.regions
 
     fun regionFor(regionId: String): Region? = container.registry.region(regionId)
+
+    fun yasnoLookupFor(regionId: String): YasnoLookupConfig? = container.registry.yasnoLookupConfig(regionId)
+
+    suspend fun searchYasnoCities(cfg: YasnoLookupConfig, query: String): List<AddressOption> =
+        runCatching { container.yasnoLookup.searchCities(cfg, query) }.getOrDefault(emptyList())
+
+    suspend fun searchYasnoStreets(cfg: YasnoLookupConfig, cityId: Long?, query: String): List<AddressOption> =
+        runCatching { container.yasnoLookup.searchStreets(cfg, cityId, query) }.getOrDefault(emptyList())
+
+    suspend fun searchYasnoHouses(
+        cfg: YasnoLookupConfig,
+        cityId: Long?,
+        streetId: Long,
+        query: String,
+    ): List<AddressOption> =
+        runCatching { container.yasnoLookup.searchHouses(cfg, cityId, streetId, query) }.getOrDefault(emptyList())
+
+    suspend fun resolveYasnoGroup(
+        cfg: YasnoLookupConfig,
+        cityId: Long?,
+        streetId: Long,
+        houseId: Long,
+    ): String? =
+        runCatching { container.yasnoLookup.resolveGroup(cfg, cityId, streetId, houseId) }.getOrNull()
 
     suspend fun groupsFor(regionId: String): List<Group> =
         runCatching { container.registry[regionId]?.groups().orEmpty() }.getOrDefault(emptyList())

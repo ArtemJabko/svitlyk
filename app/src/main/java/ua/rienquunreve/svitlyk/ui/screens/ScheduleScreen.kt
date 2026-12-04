@@ -212,6 +212,41 @@ fun ScheduleScreen(
                 }
             }
 
+            // Operator notice / emergency warning (e.g. DTEK attention.text or YASNO EmergencyShutdowns)
+            val operatorNotice = state.fetchState?.notice?.takeIf { it.isNotBlank() }
+            if (operatorNotice != null) {
+                item(key = "operator_notice") {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = semantic.powerMaybeContainer.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, semantic.powerMaybe.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = semantic.onPowerMaybeContainer,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(16.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = operatorNotice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = semantic.onPowerMaybeContainer,
+                            )
+                        }
+                    }
+                }
+            }
+
             // Big cozy hero status card
             if (place != null) {
                 item(key = "hero") {
@@ -264,11 +299,19 @@ fun ScheduleScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        val sourceLabel = state.fetchState?.sourceName
+                        val staleSuffix = if (state.fetchState?.isStale == true) {
+                            " · ${stringResource(R.string.stale_data_badge)}"
+                        } else {
+                            ""
+                        }
                         if (updatedInstant != null) {
+                            val ago = Format.updatedAgo(context, updatedInstant, state.now)
+                            val line = if (!sourceLabel.isNullOrBlank()) "$sourceLabel · $ago$staleSuffix" else "$ago$staleSuffix"
                             Text(
-                                text = Format.updatedAgo(context, updatedInstant, state.now),
+                                text = line,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = semantic.muted,
+                                color = if (state.fetchState?.isStale == true) semantic.powerMaybe else semantic.muted,
                             )
                         }
                         if (region != null) {
