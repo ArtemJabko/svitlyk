@@ -6,6 +6,7 @@ import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.SLOTS_PER_DAY
 import ua.rienquunreve.svitlyk.domain.model.SlotState
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -131,6 +132,33 @@ class ScheduleMathTest {
         assertThat(intervals).hasSize(1)
         assertThat(intervals[0].state).isEqualTo(SlotState.ON)
         assertThat(intervals[0].duration).isEqualTo(Duration.ofHours(23))
+    }
+
+    @Test
+    fun `autumn fallback replays each half-hour slot in absolute order`() {
+        val date = LocalDate.of(2025, 10, 26)
+        val day = scheduleWith(date) { this[6] = SlotState.OFF }
+        val intervals = ScheduleMath.intervalsForDay(day, kyiv)
+        val firstOff = Instant.parse("2025-10-26T00:00:00Z")
+        val secondOff = Instant.parse("2025-10-26T01:00:00Z")
+        val halfHour = Duration.ofMinutes(30)
+
+        for (start in listOf(firstOff, secondOff)) {
+            val now = start.plusSeconds(15 * 60)
+            val status = ScheduleMath.statusAt(intervals, now)!!
+            assertThat(status.state).isEqualTo(day.slots[ScheduleMath.slotIndexAt(now, kyiv)])
+            assertThat(status.until).isEqualTo(start.plus(halfHour))
+            assertThat(ScheduleMath.statusAt(intervals, start.plus(halfHour))!!.state).isEqualTo(SlotState.ON)
+        }
+        assertThat(intervals.filter { it.state == SlotState.OFF }.map { it.start })
+            .containsExactly(firstOff, secondOff).inOrder()
+        assertThat(ScheduleMath.slotDuration(date, 6, kyiv)).isEqualTo(Duration.ofHours(1))
+        assertThat(ScheduleMath.slotDuration(date, 7, kyiv)).isEqualTo(Duration.ofHours(1))
+        val segment = ScheduleMath.segmentAtFraction(ScheduleMath.daySegments(day, kyiv), 6.5f / SLOTS_PER_DAY)!!
+        assertThat(segment.state).isEqualTo(SlotState.OFF)
+        assertThat(segment.startSlot).isEqualTo(6)
+        assertThat(segment.endSlot).isEqualTo(7)
+        assertThat(segment.duration).isEqualTo(Duration.ofHours(1))
     }
 
     @Test

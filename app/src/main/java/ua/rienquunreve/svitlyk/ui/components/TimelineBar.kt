@@ -86,8 +86,9 @@ fun DayTimelineBar(
     val interactive = onSelectSegment != null
 
     val selectedLabel = selectedSegment?.let { seg ->
-        val iv = seg.interval
-        "${Format.time(iv.start, day.date)} – ${Format.time(iv.end, day.date)} · ${Format.stateTitle(context, iv.state)} · ${Format.duration(context, iv.duration)}"
+        val start = Format.slotTime(seg.startSlot)
+        val end = Format.slotTime(seg.endSlot)
+        "$start – $end · ${Format.stateTitle(context, seg.state)} · ${Format.duration(context, seg.duration)}"
     }
     val barCd = stringResource(R.string.timeline_bar_cd)
 
@@ -101,7 +102,7 @@ fun DayTimelineBar(
             val seg = selectedSegment
             val label = selectedLabel
             if (seg != null && label != null) {
-                val state = seg.interval.state
+                val state = seg.state
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = semantic.containerFor(state),

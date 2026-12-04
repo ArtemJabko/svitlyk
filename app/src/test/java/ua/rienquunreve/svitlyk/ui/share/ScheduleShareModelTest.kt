@@ -163,20 +163,20 @@ class ScheduleShareModelTest {
         val segStart = ScheduleMath.segmentAtFraction(segments, 0f)!!
         assertThat(segStart.startSlot).isEqualTo(0)
         assertThat(segStart.endSlot).isEqualTo(10)
-        assertThat(segStart.interval.state).isEqualTo(SlotState.ON)
+        assertThat(segStart.state).isEqualTo(SlotState.ON)
 
         // 16:00 (fraction = 16/24 = 0.6667) -> 13:00 - 20:00 OFF (slots 26..40)
         val segAfternoon = ScheduleMath.segmentAtFraction(segments, 16f / 24f)!!
         assertThat(segAfternoon.startSlot).isEqualTo(26)
         assertThat(segAfternoon.endSlot).isEqualTo(40)
-        assertThat(segAfternoon.interval.state).isEqualTo(SlotState.OFF)
-        assertThat(segAfternoon.interval.duration).isEqualTo(Duration.ofHours(7))
+        assertThat(segAfternoon.state).isEqualTo(SlotState.OFF)
+        assertThat(segAfternoon.duration).isEqualTo(Duration.ofHours(7))
 
         // End of day (1.0 clamped) -> 20:00 - 24:00 ON (slots 40..48)
         val segEnd = ScheduleMath.segmentAtFraction(segments, 1.0f)!!
         assertThat(segEnd.startSlot).isEqualTo(40)
         assertThat(segEnd.endSlot).isEqualTo(48)
-        assertThat(segEnd.interval.state).isEqualTo(SlotState.ON)
+        assertThat(segEnd.state).isEqualTo(SlotState.ON)
     }
 
     @Test

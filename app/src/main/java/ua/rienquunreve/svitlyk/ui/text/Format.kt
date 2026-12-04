@@ -2,6 +2,7 @@ package ua.rienquunreve.svitlyk.ui.text
 
 import android.content.Context
 import ua.rienquunreve.svitlyk.R
+import ua.rienquunreve.svitlyk.domain.model.SLOT_MINUTES
 import ua.rienquunreve.svitlyk.domain.model.SlotState
 import ua.rienquunreve.svitlyk.domain.time.KyivTime
 import java.time.Duration
@@ -19,6 +20,11 @@ object Format {
         val z = instant.atZone(KyivTime.ZONE)
         if (day != null && z.toLocalDate() == day.plusDays(1) && z.hour == 0 && z.minute == 0) return "24:00"
         return HM.format(z)
+    }
+
+    fun slotTime(slot: Int): String {
+        val minutes = slot * SLOT_MINUTES
+        return "%02d:%02d".format(Locale.ROOT, minutes / 60, minutes % 60)
     }
 
     fun duration(context: Context, d: Duration): String {

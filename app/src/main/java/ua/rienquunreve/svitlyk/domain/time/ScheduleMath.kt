@@ -36,9 +36,8 @@ object ScheduleMath {
 
     /**
      * Converts a wall-clock minute-of-day on [date] into an absolute instant, DST-safe:
-     *  * times inside a spring-forward gap collapse onto the transition instant (zero length);
-     *  * ambiguous times in an autumn overlap resolve to the *first* occurrence, so the
-     *    repeated hour is counted twice in real time (the day really has 25 hours).
+     * Ambiguous times resolve to their first occurrence; times in a spring gap resolve
+     * to the transition instant. Use [buildIntervals] for schedules spanning a transition.
      * [minuteOfDay] may be 1440 meaning the next midnight.
      */
     fun wallClockToInstant(date: LocalDate, minuteOfDay: Int, zone: ZoneId = KyivTime.ZONE): Instant {
@@ -52,21 +51,48 @@ object ScheduleMath {
         }
     }
 
-    fun slotStart(date: LocalDate, slot: Int, zone: ZoneId = KyivTime.ZONE): Instant =
-        wallClockToInstant(date, slot * SLOT_MINUTES, zone)
-
-    /** Real (absolute) length of [slot] on [date]; 0 inside a DST gap, 60 min x2 in an overlap. */
+    /** Total elapsed time for one wall-clock slot, including both occurrences in an overlap. */
     fun slotDuration(date: LocalDate, slot: Int, zone: ZoneId = KyivTime.ZONE): Duration =
-        Duration.between(slotStart(date, slot, zone), slotStart(date, slot + 1, zone))
+        slotDurations(date, zone)[slot]
 
     /** Real length of the whole day in Kyiv (23h / 24h / 25h). */
     fun dayLength(date: LocalDate, zone: ZoneId = KyivTime.ZONE): Duration =
-        Duration.between(slotStart(date, 0, zone), slotStart(date, SLOTS_PER_DAY, zone))
+        Duration.between(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
 
     /** Index of the slot containing [instant] on its Kyiv day. */
     fun slotIndexAt(instant: Instant, zone: ZoneId = KyivTime.ZONE): Int {
         val local = instant.atZone(zone).toLocalTime()
         return (local.hour * 60 + local.minute) / SLOT_MINUTES
+    }
+
+    private fun slotBoundaries(date: LocalDate, zone: ZoneId): List<Instant> {
+        val start = date.atStartOfDay(zone).toInstant()
+        val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+        val boundaries = sortedSetOf(start, end)
+        val midnight = date.atStartOfDay()
+        for (i in 0 until SLOTS_PER_DAY) {
+            val local = midnight.plusMinutes(i.toLong() * SLOT_MINUTES)
+            zone.rules.getValidOffsets(local).forEach { offset ->
+                val boundary = local.toInstant(offset)
+                if (boundary > start && boundary < end) boundaries += boundary
+            }
+        }
+        // A clock change need not fall on a half-hour boundary.
+        var transition = zone.rules.nextTransition(start)
+        while (transition != null && transition.instant < end) {
+            boundaries += transition.instant
+            transition = zone.rules.nextTransition(transition.instant)
+        }
+        return boundaries.toList()
+    }
+
+    fun slotDurations(date: LocalDate, zone: ZoneId = KyivTime.ZONE): List<Duration> {
+        val durations = MutableList(SLOTS_PER_DAY) { Duration.ZERO }
+        slotBoundaries(date, zone).zipWithNext { start, end ->
+            val slot = slotIndexAt(start, zone)
+            durations[slot] += Duration.between(start, end)
+        }
+        return durations
     }
 
     /**
@@ -78,11 +104,8 @@ object ScheduleMath {
         val sorted = days.distinctBy { it.date }.sortedBy { it.date }
         val out = ArrayList<Interval>()
         for (day in sorted) {
-            for (i in 0 until SLOTS_PER_DAY) {
-                val start = slotStart(day.date, i, zone)
-                val end = slotStart(day.date, i + 1, zone)
-                if (!end.isAfter(start)) continue
-                val state = day.slots[i]
+            slotBoundaries(day.date, zone).zipWithNext { start, end ->
+                val state = day.slots[slotIndexAt(start, zone)]
                 val last = out.lastOrNull()
                 if (last != null && last.state == state && last.end == start) {
                     out[out.size - 1] = last.copy(end = end)
@@ -99,28 +122,21 @@ object ScheduleMath {
         buildIntervals(listOf(day), zone)
 
     /**
-     * Builds visual timeline segments for [day], pairing each merged [Interval] with its
-     * 48-slot bounds `[startSlot, endSlot)` for interactive timeline scrubbing and inspection.
+     * Builds wall-clock segments for the 48-slot timeline. A segment's duration includes
+     * both occurrences of any repeated slots, even if they aren't contiguous in real time.
      */
     fun daySegments(day: DaySchedule, zone: ZoneId = KyivTime.ZONE): List<DaySegment> {
         val out = ArrayList<DaySegment>()
+        val durations = slotDurations(day.date, zone)
         for (i in 0 until SLOTS_PER_DAY) {
-            val start = slotStart(day.date, i, zone)
-            val end = slotStart(day.date, i + 1, zone)
-            if (!end.isAfter(start)) continue
+            val duration = durations[i]
+            if (duration.isZero) continue
             val state = day.slots[i]
             val last = out.lastOrNull()
-            if (last != null && last.interval.state == state && last.interval.end == start) {
-                out[out.size - 1] = last.copy(
-                    endSlot = i + 1,
-                    interval = last.interval.copy(end = end),
-                )
+            if (last != null && last.state == state) {
+                out[out.lastIndex] = last.copy(endSlot = i + 1, duration = last.duration + duration)
             } else {
-                out += DaySegment(
-                    startSlot = i,
-                    endSlot = i + 1,
-                    interval = Interval(start, end, state),
-                )
+                out += DaySegment(i, i + 1, state, duration)
             }
         }
         return out
@@ -168,7 +184,8 @@ object ScheduleMath {
 data class DaySegment(
     val startSlot: Int,
     val endSlot: Int,
-    val interval: Interval,
+    val state: SlotState,
+    val duration: Duration,
 ) {
     val startFraction: Float get() = startSlot / SLOTS_PER_DAY.toFloat()
     val endFraction: Float get() = endSlot / SLOTS_PER_DAY.toFloat()

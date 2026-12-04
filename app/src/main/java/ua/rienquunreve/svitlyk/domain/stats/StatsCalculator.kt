@@ -48,10 +48,11 @@ object StatsCalculator {
     fun dayStat(day: DaySchedule, zone: ZoneId = KyivTime.ZONE): DayStat {
         var off = Duration.ZERO
         var maybe = Duration.ZERO
+        val durations = ScheduleMath.slotDurations(day.date, zone)
         for (i in 0 until SLOTS_PER_DAY) {
             when (day.slots[i]) {
-                SlotState.OFF -> off += ScheduleMath.slotDuration(day.date, i, zone)
-                SlotState.MAYBE -> maybe += ScheduleMath.slotDuration(day.date, i, zone)
+                SlotState.OFF -> off += durations[i]
+                SlotState.MAYBE -> maybe += durations[i]
                 SlotState.ON -> Unit
             }
         }
