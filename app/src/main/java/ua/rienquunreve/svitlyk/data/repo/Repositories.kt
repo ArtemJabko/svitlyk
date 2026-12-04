@@ -76,6 +76,9 @@ data class FetchState(
     val lastSuccessAt: Instant?,
     val sourceUpdatedAt: Instant?,
     val sourceUrl: String?,
+    val sourceName: String? = null,
+    val notice: String? = null,
+    val isStale: Boolean = false,
     val lastError: String?,
 )
 
@@ -105,6 +108,9 @@ class ScheduleRepository(
                 lastSuccessAt = e.lastSuccessAt?.let(Instant::ofEpochMilli),
                 sourceUpdatedAt = e.sourceUpdatedAt?.let(Instant::ofEpochMilli),
                 sourceUrl = e.sourceUrl,
+                sourceName = e.sourceName,
+                notice = e.notice,
+                isStale = e.isStale,
                 lastError = e.lastError,
             )
         }
@@ -145,26 +151,39 @@ class ScheduleRepository(
             }
             try {
                 val snapshot = provider.schedule(regionPlaces.map { it.groupId }.toSet())
-                val entities = snapshot.groups.flatMap { (groupId, days) ->
-                    days.map { day ->
-                        ScheduleDayEntity(
-                            regionId = regionId,
-                            groupId = groupId,
-                            date = day.date.toString(),
-                            slots = day.encode(),
-                            sourceUpdatedAt = snapshot.updatedAt?.toEpochMilli(),
-                            fetchedAt = snapshot.fetchedAt.toEpochMilli(),
-                        )
+                val cachedUpdatedAt = state?.sourceUpdatedAt?.let(Instant::ofEpochMilli)
+                val incomingOlderThanCache = snapshot.updatedAt != null &&
+                    cachedUpdatedAt != null &&
+                    snapshot.updatedAt.isBefore(cachedUpdatedAt) &&
+                    !groupsMissingData
+
+                if (!incomingOlderThanCache) {
+                    val entities = snapshot.groups.flatMap { (groupId, days) ->
+                        days.map { day ->
+                            ScheduleDayEntity(
+                                regionId = regionId,
+                                groupId = groupId,
+                                date = day.date.toString(),
+                                slots = day.encode(),
+                                sourceUpdatedAt = snapshot.updatedAt?.toEpochMilli(),
+                                fetchedAt = snapshot.fetchedAt.toEpochMilli(),
+                            )
+                        }
+                    }
+                    if (entities.isNotEmpty()) {
+                        db.schedules().upsertAll(entities)
                     }
                 }
-                db.schedules().upsertAll(entities)
                 db.fetchState().put(
                     FetchStateEntity(
                         regionId = regionId,
                         lastAttemptAt = now.toEpochMilli(),
                         lastSuccessAt = now.toEpochMilli(),
-                        sourceUpdatedAt = snapshot.updatedAt?.toEpochMilli(),
-                        sourceUrl = snapshot.sourceUrl,
+                        sourceUpdatedAt = if (incomingOlderThanCache) state?.sourceUpdatedAt else snapshot.updatedAt?.toEpochMilli(),
+                        sourceUrl = snapshot.sourceUrl ?: state?.sourceUrl,
+                        sourceName = snapshot.sourceName ?: state?.sourceName,
+                        notice = snapshot.notice,
+                        isStale = snapshot.isStale || incomingOlderThanCache,
                         lastError = null,
                     ),
                 )
@@ -180,6 +199,9 @@ class ScheduleRepository(
                         lastSuccessAt = state?.lastSuccessAt,
                         sourceUpdatedAt = state?.sourceUpdatedAt,
                         sourceUrl = state?.sourceUrl,
+                        sourceName = state?.sourceName,
+                        notice = state?.notice,
+                        isStale = state?.isStale ?: false,
                         lastError = msg,
                     ),
                 )

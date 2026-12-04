@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import ua.rienquunreve.svitlyk.data.db.SvitlykDatabase
 import ua.rienquunreve.svitlyk.data.prefs.SettingsRepository
-import ua.rienquunreve.svitlyk.data.provider.FakeScheduleProvider
+import ua.rienquunreve.svitlyk.data.provider.HttpFetcher
+import ua.rienquunreve.svitlyk.data.provider.OkHttpFetcher
 import ua.rienquunreve.svitlyk.data.provider.ProviderRegistry
+import ua.rienquunreve.svitlyk.data.provider.YasnoAddressLookup
 import ua.rienquunreve.svitlyk.data.repo.PlacesRepository
 import ua.rienquunreve.svitlyk.data.repo.ScheduleRepository
 import ua.rienquunreve.svitlyk.notify.AlarmScheduler
@@ -17,14 +19,14 @@ import ua.rienquunreve.svitlyk.sync.WorkScheduler
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    val http: HttpFetcher = OkHttpFetcher()
+
     val database: SvitlykDatabase = Room.databaseBuilder(appContext, SvitlykDatabase::class.java, "svitlyk.db")
         .fallbackToDestructiveMigration()
         .build()
 
-    val registry: ProviderRegistry = ProviderRegistry(
-        ProviderRegistry.demoRegions().map { FakeScheduleProvider(it) } +
-            FakeScheduleProvider(FakeScheduleProvider.DEMO_REGION),
-    )
+    val registry: ProviderRegistry = ProviderRegistry.production(http)
+    val yasnoLookup = YasnoAddressLookup(http)
 
     val settings = SettingsRepository(appContext)
     val places = PlacesRepository(database)

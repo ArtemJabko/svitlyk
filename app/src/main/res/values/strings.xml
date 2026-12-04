@@ -66,6 +66,14 @@
     <string name="step_group_title">Оберіть чергу (групу)</string>
     <string name="step_group_subtitle">Оберіть вашу чергу відключень для %1$s.</string>
     <string name="find_group_button">Дізнатися свою чергу на сайті</string>
+    <string name="address_lookup_title">Пошук черги за адресою (YASNO)</string>
+    <string name="address_city_label">Місто або населений пункт</string>
+    <string name="address_street_label">Вулиця (від 3 символів)</string>
+    <string name="address_house_label">Номер будинку</string>
+    <string name="address_resolved_group">Знайдено вашу чергу: %1$s</string>
+    <string name="address_not_found">Чергу для цієї адреси не знайдено</string>
+    <string name="filter_groups_placeholder">Швидкий пошук черги (напр. 19)</string>
+    <string name="stale_data_badge">Можлива затримка оновлення</string>
     <string name="step_name_title">Назвіть місце</string>
     <string name="step_name_subtitle">Ви зможете додати кілька місць і швидко перемикатися між ними.</string>
     <string name="place_name_label">Назва місця</string>

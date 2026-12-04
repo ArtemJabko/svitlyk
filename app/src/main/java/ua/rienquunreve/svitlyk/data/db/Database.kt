@@ -43,6 +43,9 @@ data class FetchStateEntity(
     @ColumnInfo(name = "last_success_at") val lastSuccessAt: Long?,
     @ColumnInfo(name = "source_updated_at") val sourceUpdatedAt: Long?,
     @ColumnInfo(name = "source_url") val sourceUrl: String?,
+    @ColumnInfo(name = "source_name") val sourceName: String? = null,
+    val notice: String? = null,
+    @ColumnInfo(name = "is_stale") val isStale: Boolean = false,
     @ColumnInfo(name = "last_error") val lastError: String?,
 )
 

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e6b3c4c1ed9d735154005623b484e007",
+    "identityHash": "5ff3fdc9535b5162dfc413b38b2b00fb",
     "entities": [
       {
         "tableName": "places",
@@ -114,7 +114,7 @@
       },
       {
         "tableName": "fetch_state",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`region_id` TEXT NOT NULL, `last_attempt_at` INTEGER NOT NULL, `last_success_at` INTEGER, `source_updated_at` INTEGER, `source_url` TEXT, `last_error` TEXT, PRIMARY KEY(`region_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`region_id` TEXT NOT NULL, `last_attempt_at` INTEGER NOT NULL, `last_success_at` INTEGER, `source_updated_at` INTEGER, `source_url` TEXT, `source_name` TEXT, `notice` TEXT, `is_stale` INTEGER NOT NULL, `last_error` TEXT, PRIMARY KEY(`region_id`))",
         "fields": [
           {
             "fieldPath": "regionId",
@@ -147,6 +147,24 @@
             "notNull": false
           },
           {
+            "fieldPath": "sourceName",
+            "columnName": "source_name",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "notice",
+            "columnName": "notice",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "isStale",
+            "columnName": "is_stale",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
             "fieldPath": "lastError",
             "columnName": "last_error",
             "affinity": "TEXT",
@@ -166,7 +184,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6b3c4c1ed9d735154005623b484e007')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5ff3fdc9535b5162dfc413b38b2b00fb')"
     ]
   }
 }

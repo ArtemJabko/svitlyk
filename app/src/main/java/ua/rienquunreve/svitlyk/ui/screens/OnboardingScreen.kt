@@ -3,6 +3,7 @@ package ua.rienquunreve.svitlyk.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,13 +31,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -54,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,7 +69,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.R
+import ua.rienquunreve.svitlyk.data.provider.AddressOption
+import ua.rienquunreve.svitlyk.data.provider.YasnoLookupConfig
 import ua.rienquunreve.svitlyk.domain.model.Group
 import ua.rienquunreve.svitlyk.domain.model.Place
 import ua.rienquunreve.svitlyk.domain.model.PlaceIcon
@@ -73,6 +83,14 @@ import ua.rienquunreve.svitlyk.ui.components.presetLabelRes
 import ua.rienquunreve.svitlyk.ui.text.Format
 import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
 
+data class YasnoLookupCallbacks(
+    val configFor: (String) -> YasnoLookupConfig?,
+    val searchCities: suspend (YasnoLookupConfig, String) -> List<AddressOption>,
+    val searchStreets: suspend (YasnoLookupConfig, Long?, String) -> List<AddressOption>,
+    val searchHouses: suspend (YasnoLookupConfig, Long?, Long, String) -> List<AddressOption>,
+    val resolveGroup: suspend (YasnoLookupConfig, Long?, Long, Long) -> String?,
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlaceWizardScreen(
@@ -80,6 +98,7 @@ fun PlaceWizardScreen(
     loadGroups: suspend (String) -> List<Group>,
     isInitialOnboarding: Boolean,
     editingPlace: Place? = null,
+    yasnoLookup: YasnoLookupCallbacks? = null,
     onCancel: (() -> Unit)? = null,
     onComplete: (name: String, regionId: String, groupId: String, icon: PlaceIcon) -> Unit,
 ) {
@@ -235,6 +254,7 @@ fun PlaceWizardScreen(
                         groups = groups,
                         loading = loadingGroups,
                         selectedGroupId = selectedGroupId,
+                        yasnoLookup = yasnoLookup,
                         onSelect = { selectedGroupId = it },
                         onOpenLookup = { url ->
                             runCatching {
@@ -405,19 +425,24 @@ private fun RegionStep(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupStep(
     region: Region?,
     groups: List<Group>,
     loading: Boolean,
     selectedGroupId: String,
+    yasnoLookup: YasnoLookupCallbacks?,
     onSelect: (String) -> Unit,
     onOpenLookup: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val locale = Format.locale(context)
     val semantic = SvitlykTheme.semantic
+
+    val yasnoCfg = remember(region?.id, yasnoLookup) {
+        region?.id?.let { yasnoLookup?.configFor(it) }
+    }
+    var groupFilter by rememberSaveable(region?.id) { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -436,7 +461,19 @@ private fun GroupStep(
             color = semantic.muted,
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
+
+        if (yasnoCfg != null && yasnoLookup != null) {
+            YasnoAddressLookupCard(
+                cfg = yasnoCfg,
+                callbacks = yasnoLookup,
+                onGroupResolved = { resolved ->
+                    onSelect(resolved)
+                    groupFilter = ""
+                },
+            )
+            Spacer(Modifier.height(14.dp))
+        }
 
         if (region != null) {
             Surface(
@@ -472,7 +509,7 @@ private fun GroupStep(
                     }
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
         }
 
         if (loading) {
@@ -485,11 +522,36 @@ private fun GroupStep(
                 CircularProgressIndicator(strokeWidth = 2.5.dp)
             }
         } else {
+            if (groups.size > 15) {
+                OutlinedTextField(
+                    value = groupFilter,
+                    onValueChange = { groupFilter = it },
+                    placeholder = { Text(stringResource(R.string.filter_groups_placeholder)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+
+            val filtered = remember(groups, groupFilter) {
+                val q = groupFilter.trim()
+                if (q.isEmpty()) groups else groups.filter { it.label.contains(q, ignoreCase = true) }
+            }
+            val columns = if (groups.size > 15) 4 else 3
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                groups.chunked(3).forEach { rowGroups ->
+                filtered.chunked(columns).forEach { rowGroups ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -515,11 +577,11 @@ private fun GroupStep(
                                     color = if (selected) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp),
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
                                 )
                             }
                         }
-                        repeat(3 - rowGroups.size) {
+                        repeat(columns - rowGroups.size) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -528,6 +590,241 @@ private fun GroupStep(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun YasnoAddressLookupCard(
+    cfg: YasnoLookupConfig,
+    callbacks: YasnoLookupCallbacks,
+    onGroupResolved: (String) -> Unit,
+) {
+    val semantic = SvitlykTheme.semantic
+    val scope = rememberCoroutineScope()
+    var expanded by rememberSaveable(cfg.yasnoRegionId, cfg.dsoId) { mutableStateOf(false) }
+
+    var cityQuery by remember(cfg) { mutableStateOf("") }
+    var selectedCity by remember(cfg) { mutableStateOf<AddressOption?>(null) }
+    var cityOptions by remember(cfg) { mutableStateOf<List<AddressOption>>(emptyList()) }
+
+    var streetQuery by remember(cfg) { mutableStateOf("") }
+    var selectedStreet by remember(cfg) { mutableStateOf<AddressOption?>(null) }
+    var streetOptions by remember(cfg) { mutableStateOf<List<AddressOption>>(emptyList()) }
+
+    var houseQuery by remember(cfg) { mutableStateOf("") }
+    var houseOptions by remember(cfg) { mutableStateOf<List<AddressOption>>(emptyList()) }
+
+    var resolvedGroup by remember(cfg) { mutableStateOf<String?>(null) }
+    var notFound by remember(cfg) { mutableStateOf(false) }
+    var busy by remember(cfg) { mutableStateOf(false) }
+
+    LaunchedEffect(cityQuery, selectedCity, cfg) {
+        if (!cfg.hasCities || selectedCity != null || cityQuery.trim().length < 2) {
+            cityOptions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(350)
+        cityOptions = callbacks.searchCities(cfg, cityQuery)
+    }
+
+    LaunchedEffect(streetQuery, selectedCity, selectedStreet, cfg) {
+        if (selectedStreet != null || streetQuery.trim().length < 3 || (cfg.hasCities && selectedCity == null)) {
+            streetOptions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(350)
+        streetOptions = callbacks.searchStreets(cfg, selectedCity?.id, streetQuery)
+    }
+
+    LaunchedEffect(houseQuery, selectedCity, selectedStreet, cfg) {
+        val street = selectedStreet ?: run {
+            houseOptions = emptyList()
+            return@LaunchedEffect
+        }
+        if (houseQuery.trim().isEmpty()) {
+            houseOptions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(300)
+        houseOptions = callbacks.searchHouses(cfg, selectedCity?.id, street.id, houseQuery)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, semantic.line),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.address_lookup_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = semantic.muted,
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (cfg.hasCities) {
+                        OutlinedTextField(
+                            value = selectedCity?.label ?: cityQuery,
+                            onValueChange = {
+                                cityQuery = it
+                                selectedCity = null
+                                selectedStreet = null
+                                streetQuery = ""
+                                houseQuery = ""
+                                resolvedGroup = null
+                                notFound = false
+                            },
+                            label = { Text(stringResource(R.string.address_city_label)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        SuggestionList(options = cityOptions) { opt ->
+                            selectedCity = opt
+                            cityQuery = opt.label
+                            cityOptions = emptyList()
+                        }
+                    }
+
+                    if (!cfg.hasCities || selectedCity != null) {
+                        OutlinedTextField(
+                            value = selectedStreet?.label ?: streetQuery,
+                            onValueChange = {
+                                streetQuery = it
+                                selectedStreet = null
+                                houseQuery = ""
+                                resolvedGroup = null
+                                notFound = false
+                            },
+                            label = { Text(stringResource(R.string.address_street_label)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        SuggestionList(options = streetOptions) { opt ->
+                            selectedStreet = opt
+                            streetQuery = opt.label
+                            streetOptions = emptyList()
+                        }
+                    }
+
+                    if (selectedStreet != null) {
+                        OutlinedTextField(
+                            value = houseQuery,
+                            onValueChange = {
+                                houseQuery = it
+                                resolvedGroup = null
+                                notFound = false
+                            },
+                            label = { Text(stringResource(R.string.address_house_label)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        SuggestionList(options = houseOptions) { house ->
+                            houseQuery = house.label
+                            houseOptions = emptyList()
+                            busy = true
+                            notFound = false
+                            val street = selectedStreet ?: return@SuggestionList
+                            scope.launch {
+                                val group = callbacks.resolveGroup(cfg, selectedCity?.id, street.id, house.id)
+                                busy = false
+                                if (group != null) {
+                                    resolvedGroup = group
+                                    onGroupResolved(group)
+                                } else {
+                                    notFound = true
+                                }
+                            }
+                        }
+                    }
+
+                    if (busy) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    resolvedGroup?.let { gid ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = semantic.powerOnContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.address_resolved_group, gid),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = semantic.onPowerOnContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+
+                    if (notFound) {
+                        Text(
+                            text = stringResource(R.string.address_not_found),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionList(
+    options: List<AddressOption>,
+    onPick: (AddressOption) -> Unit,
+) {
+    if (options.isEmpty()) return
+    val semantic = SvitlykTheme.semantic
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, semantic.line),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column {
+            options.take(6).forEachIndexed { idx, opt ->
+                if (idx > 0) HorizontalDivider(color = semantic.line)
+                Text(
+                    text = opt.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(opt) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+        }
     }
 }
 
