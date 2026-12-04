@@ -2,6 +2,7 @@ package ua.rienquunreve.svitlyk.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -122,6 +124,10 @@ fun PlaceWizardScreen(
 
     val selectedRegion = regions.firstOrNull { it.id == selectedRegionId } ?: regions.firstOrNull()
 
+    BackHandler(enabled = step > 0 || onCancel != null) {
+        if (step > 0) step-- else onCancel?.invoke()
+    }
+
     LaunchedEffect(selectedRegionId) {
         if (selectedRegionId.isNotEmpty()) {
             loadingGroups = true
@@ -167,53 +173,54 @@ fun PlaceWizardScreen(
             )
         },
         bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                border = BorderStroke(1.dp, semantic.line),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (step > 0) {
-                        OutlinedButton(
-                            onClick = { step-- },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, semantic.line),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.action_back))
-                        }
-                    }
-                    val canProceed = when (step) {
-                        0 -> selectedRegion != null
-                        1 -> selectedGroupId.isNotBlank()
-                        else -> selectedRegion != null && selectedGroupId.isNotBlank() && placeName.isNotBlank()
-                    }
-                    Button(
-                        onClick = {
-                            if (step < 2) {
-                                step++
-                            } else if (selectedRegion != null) {
-                                onComplete(placeName.trim(), selectedRegion.id, selectedGroupId, selectedIcon)
-                            }
-                        },
-                        enabled = canProceed,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        modifier = Modifier.weight(if (step > 0) 1.6f else 1f),
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = semantic.line)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = if (step < 2) stringResource(R.string.action_next)
-                            else stringResource(R.string.action_save),
-                            modifier = Modifier.padding(vertical = 4.dp),
-                        )
+                        if (step > 0) {
+                            OutlinedButton(
+                                onClick = { step-- },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, semantic.line),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(R.string.action_back))
+                            }
+                        }
+                        val canProceed = when (step) {
+                            0 -> selectedRegion != null
+                            1 -> selectedGroupId.isNotBlank()
+                            else -> selectedRegion != null && selectedGroupId.isNotBlank() && placeName.isNotBlank()
+                        }
+                        Button(
+                            onClick = {
+                                if (step < 2) {
+                                    step++
+                                } else if (selectedRegion != null) {
+                                    onComplete(placeName.trim(), selectedRegion.id, selectedGroupId, selectedIcon)
+                                }
+                            },
+                            enabled = canProceed,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            modifier = Modifier.weight(if (step > 0) 1.6f else 1f),
+                        ) {
+                            Text(
+                                text = if (step < 2) stringResource(R.string.action_next)
+                                else stringResource(R.string.action_save),
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -233,6 +240,8 @@ fun PlaceWizardScreen(
                     .clip(RoundedCornerShape(4.dp)),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = semantic.line,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
 
             Spacer(Modifier.height(16.dp))
@@ -463,18 +472,6 @@ private fun GroupStep(
 
         Spacer(Modifier.height(14.dp))
 
-        if (yasnoCfg != null && yasnoLookup != null) {
-            YasnoAddressLookupCard(
-                cfg = yasnoCfg,
-                callbacks = yasnoLookup,
-                onGroupResolved = { resolved ->
-                    onSelect(resolved)
-                    groupFilter = ""
-                },
-            )
-            Spacer(Modifier.height(14.dp))
-        }
-
         if (region != null) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -509,6 +506,18 @@ private fun GroupStep(
                     }
                 }
             }
+            Spacer(Modifier.height(14.dp))
+        }
+
+        if (yasnoCfg != null && yasnoLookup != null) {
+            YasnoAddressLookupCard(
+                cfg = yasnoCfg,
+                callbacks = yasnoLookup,
+                onGroupResolved = { resolved ->
+                    onSelect(resolved)
+                    groupFilter = ""
+                },
+            )
             Spacer(Modifier.height(16.dp))
         }
 
