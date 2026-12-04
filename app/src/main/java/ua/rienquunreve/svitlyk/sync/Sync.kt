@@ -19,8 +19,10 @@ import ua.rienquunreve.svitlyk.data.repo.ScheduleRepository
 import ua.rienquunreve.svitlyk.domain.model.Place
 import ua.rienquunreve.svitlyk.domain.notify.EventPlanner
 import ua.rienquunreve.svitlyk.domain.time.KyivTime
+import ua.rienquunreve.svitlyk.domain.time.PowerStatus
 import ua.rienquunreve.svitlyk.domain.time.ScheduleMath
 import ua.rienquunreve.svitlyk.notify.AlarmScheduler
+import ua.rienquunreve.svitlyk.notify.LiveCountdownNotifier
 import ua.rienquunreve.svitlyk.notify.Notifier
 import ua.rienquunreve.svitlyk.widget.SvitlykWidgets
 import java.time.Duration
@@ -35,6 +37,7 @@ class ScheduleSync(
     private val settings: SettingsRepository,
     private val notifier: Notifier,
     private val alarms: AlarmScheduler,
+    private val liveCountdownNotifier: LiveCountdownNotifier = LiveCountdownNotifier(context),
 ) {
     suspend fun refresh(force: Boolean = false): RefreshResult {
         val all = places.all()
@@ -44,14 +47,20 @@ class ScheduleSync(
     }
 
     /**
-     * Posts notifications that are due, updates widgets and schedules the next wake-up at the
-     * earliest of: next notification, next state change of any place.
+     * Posts notifications that are due, updates the live countdown notification and widgets,
+     * and schedules the next wake-up at the earliest of: next notification, next state change
+     * of any place.
      */
     suspend fun processAndReschedule(now: Instant = Instant.now()) {
         val all = places.all()
-        val prefs = settings.current().notifyPrefs
+        val curSettings = settings.current()
+        val prefs = curSettings.notifyPrefs
         val notified = settings.notifiedKeys()
         val today = KyivTime.today(now)
+        val livePlace = all.firstOrNull { it.id == curSettings.selectedPlaceId }
+            ?: all.firstOrNull { it.id == curSettings.widgetPlaceId }
+            ?: all.firstOrNull()
+        var liveStatus: PowerStatus? = null
         var nextWake: Instant? = null
         fun consider(t: Instant) {
             if (t.isAfter(now) && (nextWake?.let { t.isBefore(it) } ?: true)) nextWake = t
@@ -59,7 +68,13 @@ class ScheduleSync(
         for (place in all) {
             val days = schedules.days(place.regionId, place.groupId, today.minusDays(1), today.plusDays(1))
             val intervals = ScheduleMath.buildIntervals(days)
-            ScheduleMath.statusAt(intervals, now)?.let { consider(it.until) }
+            val status = ScheduleMath.statusAt(intervals, now)
+            if (status != null) {
+                consider(status.until)
+                if (place.id == livePlace?.id) {
+                    liveStatus = status
+                }
+            }
             for (event in EventPlanner.plan(place.id, intervals, prefs, now)) {
                 val due = !event.notifyAt.isAfter(now.plusSeconds(60))
                 if (due) {
@@ -75,6 +90,20 @@ class ScheduleSync(
         // Midnight: the "today" timeline in widgets changes.
         consider(today.plusDays(1).atStartOfDay(KyivTime.ZONE).toInstant())
         alarms.scheduleAt(nextWake)
+        runCatching {
+            if (livePlace != null) {
+                liveCountdownNotifier.update(
+                    placeName = livePlace.name,
+                    groupLabel = livePlace.groupId,
+                    snapshot = liveStatus,
+                    nowMs = now.toEpochMilli(),
+                    enabled = curSettings.liveCountdownEnabled,
+                    placeId = livePlace.id,
+                )
+            } else {
+                liveCountdownNotifier.cancel()
+            }
+        }.onFailure { Log.w(TAG, "Live countdown update failed", it) }
         runCatching { SvitlykWidgets.updateAll(context) }
             .onFailure { Log.w(TAG, "Widget update failed", it) }
     }

@@ -10,8 +10,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,9 +27,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Language
@@ -53,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,9 +73,11 @@ import ua.rienquunreve.svitlyk.data.prefs.Settings
 import ua.rienquunreve.svitlyk.data.prefs.ThemeMode
 import ua.rienquunreve.svitlyk.data.update.UpdateCheckResult
 import ua.rienquunreve.svitlyk.data.update.UpdateChecker
+import ua.rienquunreve.svitlyk.domain.backup.BackupPresets
 import ua.rienquunreve.svitlyk.ui.UpdateUiState
 import ua.rienquunreve.svitlyk.ui.text.Format
 import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -83,9 +91,12 @@ fun SettingsScreen(
     onLeadMinutes: (Int) -> Unit,
     onNotifyPowerBack: (Boolean) -> Unit,
     onNotifyPossible: (Boolean) -> Unit,
+    onLiveCountdownEnabled: (Boolean) -> Unit,
+    onRefreshNotifications: () -> Unit,
     onRefreshIntervalMinutes: (Int) -> Unit,
     onRefreshNow: () -> Unit,
     onCheckUpdates: () -> Unit,
+    onOpenBackupCalculator: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -104,7 +115,11 @@ fun SettingsScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                notifGranted = checkNotifGranted()
+                val nowGranted = checkNotifGranted()
+                if (nowGranted && !notifGranted) {
+                    onRefreshNotifications()
+                }
+                notifGranted = nowGranted
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -116,6 +131,13 @@ fun SettingsScreen(
     ) { granted ->
         notifGranted = granted
         if (granted) onNotificationsEnabled(true)
+    }
+
+    val liveNotifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notifGranted = granted
+        if (granted) onLiveCountdownEnabled(true)
     }
 
     val currentLang = remember(context.resources.configuration.locales) {
@@ -211,9 +233,75 @@ fun SettingsScreen(
                                 AppCompatDelegate.setApplicationLocales(
                                     LocaleListCompat.forLanguageTags(tag),
                                 )
+                                onRefreshNotifications()
                             },
                         )
                     }
+                }
+            }
+        }
+
+        // Backup power calculator section
+        item(key = "backup") {
+            val locale = Format.locale(context)
+            val stationName = BackupPresets.displayName(settings.backupProfile, locale)
+            val safeCapacityWh = if (settings.backupProfile.capacityWh.isFinite()) {
+                settings.backupProfile.capacityWh.coerceAtLeast(0.0).roundToInt()
+            } else {
+                0
+            }
+            val capacityLabel = stringResource(R.string.backup_wh_value, safeCapacityWh.toString())
+            val chargePercent = settings.backupProfile.currentChargePercent.coerceIn(0, 100)
+            val summaryLine = "$stationName · $capacityLabel · $chargePercent%"
+
+            SettingsCard(title = stringResource(R.string.settings_section_backup)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenBackupCalculator)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BatteryChargingFull,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.backup_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.settings_backup_calculator_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = semantic.muted,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = summaryLine,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.backup_banner_open_cd),
+                        tint = semantic.muted,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
@@ -328,6 +416,23 @@ fun SettingsScreen(
                         onCheckedChange = onNotifyPossible,
                     )
                 }
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = semantic.line)
+                Spacer(Modifier.height(6.dp))
+
+                SwitchRow(
+                    title = stringResource(R.string.settings_live_countdown),
+                    subtitle = stringResource(R.string.settings_live_countdown_desc),
+                    checked = settings.liveCountdownEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled && Build.VERSION.SDK_INT >= 33 && !notifGranted) {
+                            liveNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            onLiveCountdownEnabled(enabled)
+                        }
+                    },
+                )
 
                 Spacer(Modifier.height(10.dp))
                 Text(

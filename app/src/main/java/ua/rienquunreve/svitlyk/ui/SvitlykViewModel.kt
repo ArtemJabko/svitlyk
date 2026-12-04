@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,11 +27,15 @@ import ua.rienquunreve.svitlyk.data.provider.AddressOption
 import ua.rienquunreve.svitlyk.data.provider.YasnoLookupConfig
 import ua.rienquunreve.svitlyk.data.repo.FetchState
 import ua.rienquunreve.svitlyk.data.update.UpdateCheckResult
+import ua.rienquunreve.svitlyk.domain.backup.BackupCalculator
+import ua.rienquunreve.svitlyk.domain.backup.BackupLoadItem
+import ua.rienquunreve.svitlyk.domain.backup.PowerStationProfile
 import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.Group
 import ua.rienquunreve.svitlyk.domain.model.Place
 import ua.rienquunreve.svitlyk.domain.model.PlaceIcon
 import ua.rienquunreve.svitlyk.domain.model.Region
+import ua.rienquunreve.svitlyk.domain.model.SlotState
 import ua.rienquunreve.svitlyk.domain.stats.StatsCalculator
 import ua.rienquunreve.svitlyk.domain.stats.StatsPeriod
 import ua.rienquunreve.svitlyk.domain.stats.StatsSummary
@@ -59,6 +65,8 @@ data class AppUiState(
     val allRecentDays: List<DaySchedule> = emptyList(),
     val activeIntervals: List<Interval> = emptyList(),
     val status: PowerStatus? = null,
+    val todayOutageMinutes: Int = 0,
+    val currentOutageMinutes: Int? = null,
     val fetchState: FetchState? = null,
     val isRefreshing: Boolean = false,
     val refreshError: String? = null,
@@ -74,6 +82,30 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
     private val refreshError = MutableStateFlow<String?>(null)
     private val statsPeriod = MutableStateFlow(StatsPeriod.WEEK)
     private val updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    private val backupProfileOverride = MutableStateFlow<PowerStationProfile?>(null)
+    private val backupLoadsOverride = MutableStateFlow<List<BackupLoadItem>?>(null)
+
+    private val backupProfileWrites = MutableSharedFlow<PowerStationProfile>(
+        replay = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    private val backupLoadsWrites = MutableSharedFlow<List<BackupLoadItem>>(
+        replay = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    init {
+        viewModelScope.launch {
+            backupProfileWrites.collect { profile ->
+                container.settings.setBackupProfile(profile)
+            }
+        }
+        viewModelScope.launch {
+            backupLoadsWrites.collect { loads ->
+                container.settings.setBackupLoads(loads)
+            }
+        }
+    }
 
     private val ticker: Flow<Instant> = flow {
         while (true) {
@@ -86,8 +118,16 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
         .map<List<Place>, List<Place>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val settingsFlow: StateFlow<Settings> = container.settings.settings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
+    private val settingsFlow: StateFlow<Settings> = combine(
+        container.settings.settings,
+        backupProfileOverride,
+        backupLoadsOverride,
+    ) { persisted, profileOverride, loadsOverride ->
+        persisted.copy(
+            backupProfile = profileOverride ?: persisted.backupProfile,
+            backupLoads = loadsOverride ?: persisted.backupLoads,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
 
     private val selectedPlaceFlow: Flow<Place?> = combine(placesLoaded, settingsFlow) { places, settings ->
         if (places.isNullOrEmpty()) null
@@ -146,6 +186,20 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
             }
             val intervals = ScheduleMath.buildIntervals(activeWindow)
             val status = ScheduleMath.statusAt(intervals, core.now)
+            val todayOutageMinutes = todayDay?.let {
+                StatsCalculator.dayStat(it).off.toMinutes().toInt().coerceAtLeast(0)
+            } ?: 0
+            val currentOutageMinutes = BackupCalculator.relevantOutageMinutes(status)
+                ?.takeIf { it > 0 }
+                ?: if (todayOutageMinutes > 0 && todayDay != null) {
+                    ScheduleMath.intervalsForDay(todayDay)
+                        .filter { it.state == SlotState.OFF }
+                        .maxOfOrNull { it.duration.toMinutes().toInt() }
+                        ?.takeIf { it > 0 }
+                        ?: todayOutageMinutes
+                } else {
+                    null
+                }
             val fetchState = selected?.let { core.fetchStates[it.regionId] }
             val stats = if (selected != null) {
                 StatsCalculator.summary(core.days, today, period)
@@ -165,6 +219,8 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
                 allRecentDays = core.days,
                 activeIntervals = intervals,
                 status = status,
+                todayOutageMinutes = todayOutageMinutes,
+                currentOutageMinutes = currentOutageMinutes,
                 fetchState = fetchState,
                 isRefreshing = refreshing,
                 refreshError = error,
@@ -333,6 +389,32 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
             container.settings.setNotifyPossible(enabled)
             container.sync.processAndReschedule()
         }
+    }
+
+    fun setLiveCountdownEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settings.setLiveCountdownEnabled(enabled)
+            if (!enabled) {
+                container.liveCountdownNotifier.cancel()
+            }
+            container.sync.processAndReschedule()
+        }
+    }
+
+    fun refreshNotifications() {
+        viewModelScope.launch {
+            container.sync.processAndReschedule()
+        }
+    }
+
+    fun setBackupProfile(profile: PowerStationProfile) {
+        backupProfileOverride.value = profile
+        backupProfileWrites.tryEmit(profile)
+    }
+
+    fun setBackupLoads(loads: List<BackupLoadItem>) {
+        backupLoadsOverride.value = loads
+        backupLoadsWrites.tryEmit(loads)
     }
 
     fun setRefreshIntervalMinutes(minutes: Int) {
