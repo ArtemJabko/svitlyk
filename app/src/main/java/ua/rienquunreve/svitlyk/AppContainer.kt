@@ -12,6 +12,7 @@ import ua.rienquunreve.svitlyk.data.repo.PlacesRepository
 import ua.rienquunreve.svitlyk.data.repo.ScheduleRepository
 import ua.rienquunreve.svitlyk.data.update.UpdateChecker
 import ua.rienquunreve.svitlyk.notify.AlarmScheduler
+import ua.rienquunreve.svitlyk.notify.LiveCountdownNotifier
 import ua.rienquunreve.svitlyk.notify.Notifier
 import ua.rienquunreve.svitlyk.sync.ScheduleSync
 import ua.rienquunreve.svitlyk.sync.WorkScheduler
@@ -34,7 +35,8 @@ class AppContainer(context: Context) {
     val places = PlacesRepository(database)
     val schedules = ScheduleRepository(database, registry)
     val notifier = Notifier(appContext)
+    val liveCountdownNotifier = LiveCountdownNotifier(appContext)
     val alarms = AlarmScheduler(appContext)
     val work = WorkScheduler(appContext)
-    val sync = ScheduleSync(appContext, places, schedules, settings, notifier, alarms)
+    val sync = ScheduleSync(appContext, places, schedules, settings, notifier, alarms, liveCountdownNotifier)
 }

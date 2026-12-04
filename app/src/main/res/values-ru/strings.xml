@@ -165,7 +165,12 @@
     <string name="settings_notify_back_desc">Когда по графику свет должен появиться</string>
     <string name="settings_notify_possible">Предупреждать о возможных отключениях</string>
     <string name="settings_notify_possible_desc">Уведомлять о «серых» зонах в графике</string>
+    <string name="settings_live_countdown">Живое уведомление с обратным отсчётом</string>
+    <string name="settings_live_countdown_desc">Тихое постоянное уведомление в шторке с таймером до следующего изменения</string>
     <string name="settings_alarm_note">Світлик использует энергосберегающие системные будильники без разрешения точных будильников. Уведомления могут приходить на пару минут раньше или позже.</string>
+
+    <string name="settings_section_backup">Резервное питание</string>
+    <string name="settings_backup_calculator_desc">Расчёт автономности зарядной станции или павербанка</string>
 
     <string name="settings_section_sync">Обновление данных</string>
     <string name="settings_refresh_interval">Периодичность обновления</string>
@@ -200,6 +205,58 @@
     <string name="notif_possible_text">Возможное отключение с %1$s до %2$s</string>
     <string name="notif_back_title">%1$s · свет возвращается</string>
     <string name="notif_back_text">По графику свет есть до %1$s</string>
+
+    <!-- Live countdown notification -->
+    <string name="live_notif_channel_name">Живой обратный отсчёт</string>
+    <string name="live_notif_channel_desc">Тихое постоянное уведомление с текущим статусом света и таймером до следующего изменения</string>
+    <string name="live_notif_state_on">Свет есть</string>
+    <string name="live_notif_state_off">Нет света</string>
+    <string name="live_notif_state_possible">Возможное отключение</string>
+    <string name="live_notif_title">%1$s · %2$s</string>
+    <string name="live_notif_next_change">До %1$s · следующее изменение</string>
+    <string name="live_notif_no_outage">Отключений не запланировано</string>
+    <string name="live_notif_until_end">До конца графика</string>
+
+    <!-- Backup autonomy calculator -->
+    <string name="backup_title">Калькулятор автономности</string>
+    <string name="backup_estimated_runtime">Ориентировочное время работы</string>
+    <string name="backup_approx_runtime">~%1$s</string>
+    <string name="backup_no_active_loads">Включите хотя бы одно устройство ниже</string>
+    <string name="backup_usable_energy">Полезная ёмкость: %1$s Вт·ч</string>
+    <string name="backup_total_draw">Потребление: %1$s Вт</string>
+    <string name="backup_outage_target">Отключение по графику: %1$s</string>
+    <string name="backup_covers_outage">Хватит на отключение (%1$s)</string>
+    <string name="backup_spare_reserve">Запас после включения: +%1$s</string>
+    <string name="backup_deficit_outage">Не хватает %1$s до включения света</string>
+    <string name="backup_section_station">Источник питания</string>
+    <string name="backup_presets_label">Быстрые пресеты</string>
+    <string name="backup_capacity_label">Ёмкость батареи</string>
+    <string name="backup_unit_wh">Вт·ч</string>
+    <string name="backup_unit_w">Вт</string>
+    <string name="backup_wh_value">%1$s Вт·ч</string>
+    <string name="backup_watts_value">%1$s Вт</string>
+    <string name="backup_charge_label">Текущий заряд</string>
+    <string name="backup_efficiency_label">Полезная эффективность</string>
+    <string name="backup_efficiency_hint">Учитывает потери инвертора и преобразователей (обычно 80–90%)</string>
+    <string name="backup_section_loads">Подключённые устройства</string>
+    <string name="backup_loads_summary">%1$d вкл. · %2$s Вт</string>
+    <string name="backup_loads_empty">Список устройств пуст. Добавьте своё устройство или восстановите стандартный набор.</string>
+    <string name="backup_reset_defaults">Восстановить стандартные устройства</string>
+    <string name="backup_add_custom_load">Добавить своё устройство</string>
+    <string name="backup_decrease_watts">Уменьшить мощность</string>
+    <string name="backup_increase_watts">Увеличить мощность</string>
+    <string name="backup_add_dialog_title">Новое устройство</string>
+    <string name="backup_load_name_label">Название устройства</string>
+    <string name="backup_load_name_placeholder">Например, Starlink или газовый котёл</string>
+    <string name="backup_load_watts_label">Мощность</string>
+    <string name="backup_load_watts_error">Введите значение от 1 до 10 000 Вт</string>
+    <string name="backup_load_icon_label">Иконка</string>
+    <string name="backup_disclaimer">Расчёт ориентировочный. Фактическое время работы зависит от пусковых токов, износа батареи, температуры и холостого хода инвертора.</string>
+    <string name="backup_banner_no_loads">Выберите устройства для оценки автономности</string>
+    <string name="backup_banner_covered">~%1$s · хватит на отключение %2$s</string>
+    <string name="backup_banner_deficit">~%1$s · не хватает %2$s</string>
+    <string name="backup_banner_runtime_only">Заряда хватит на ~%1$s</string>
+    <string name="backup_banner_open_cd">Открыть калькулятор автономности</string>
 
     <!-- Widgets -->
     <string name="widget_small_name">Світлик · Статус</string>

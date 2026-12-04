@@ -7,7 +7,7 @@
 
 A calm, cozy, open-source Android app for tracking planned power-outage schedules (*графіки відключень*) across Ukraine — designed in the warm pastel paper palette of [rienquunreve.com](https://rienquunreve.com).
 
-> **Українською:** **Світлик** — спокійний та відкритий Android-застосунок для перегляду планових графіків відключень світла в Україні. Підтримує 9 регіонів (10 операторів розподілу) через офіційні публічні API та відкриті MIT-дзеркала, вбудований пошук черги за адресою (YASNO), віджети на головний екран, завчасні сповіщення, кілька збережених місць та статистику годин без світла.
+> **Українською:** **Світлик** — спокійний та відкритий Android-застосунок для перегляду планових графіків відключень світла в Україні. Підтримує 9 регіонів (10 операторів розподілу) через офіційні публічні API та відкриті MIT-дзеркала, вбудований пошук черги за адресою (YASNO), віджети на головний екран, завчасні сповіщення, живе сповіщення зі зворотним відліком, калькулятор автономності зарядної станції / павербанка, кілька збережених місць та статистику годин без світла.
 
 ---
 
@@ -25,6 +25,8 @@ A calm, cozy, open-source Android app for tracking planned power-outage schedule
 
 ## Features
 
+- **Power Station & Powerbank Autonomy Calculator *(new in v1.1.0)*** — Built-in backup power estimator with quick presets (EcoFlow RIVER 2, EcoFlow DELTA 2, 20 000 mAh powerbank, router DC UPS) or custom capacity (Wh), current charge %, and inverter efficiency (70–95%). Toggle common loads (Wi-Fi/GPON router, laptop, phone charging, LED lamp, monitor) or add custom devices to compare estimated runtime against today's planned outage — with a compact tappable autonomy banner right on the Schedule screen.
+- **Live Countdown Notification *(new in v1.1.0)*** — Optional silent, persistent status-bar notification using Android's native chronometer countdown (zero background polling CPU) displaying current power state, place & queue, and time remaining until the next transition, updating automatically across state changes and reboots.
 - **Live Power Status & Countdown** — At-a-glance status card (`Світло є · до 13:00 · ще 1 год 11 хв`) with a draining radial progress ring, next outage time, operator notices, and freshness attribution.
 - **Interactive 24-Hour Visual Timeline** — Color-coded sage (`ON`), terracotta (`OFF`), and hatched amber (`POSSIBLE`) bars for today and tomorrow with a live current-time marker, tap/scrub interval inspection directly on the bar, plus expandable merged intervals and 30-minute slot grids.
 - **Share Schedule as a Pastel PNG Card** — Render a clean 1080px-wide Light or Night schedule card (place, queue, 24h bar, intervals & total outage hours) and share it straight to Telegram or family chats via Android Share Sheet.
@@ -68,19 +70,20 @@ app/src/main/java/ua/rienquunreve/svitlyk/
 │   ├── model/      # Normalized 48-slot DaySchedule, Region, Place, natural GroupSort
 │   ├── time/       # DST-safe Europe/Kyiv wall-clock & interval math (23h/24h/25h days)
 │   ├── stats/      # Weekly/monthly planned-outage aggregation & like-for-like deltas
+│   ├── backup/     # Power station / powerbank autonomy calculator & localized presets
 │   └── notify/     # Pure transition-based EventPlanner with late-alarm grace window
 ├── data/
 │   ├── provider/   # ScheduleProvider interface, OkHttpFetcher (ETag/304), 6 parsers + Composite failover
 │   ├── db/         # Room database (places, schedule_days history, fetch_state metadata)
-│   ├── prefs/      # Preferences DataStore (theme, notifications, refresh interval, widget place)
+│   ├── prefs/      # Preferences DataStore (theme, notifications, live countdown, backup profile/loads)
 │   └── repo/       # PlacesRepository & polite rate-limited ScheduleRepository
 ├── sync/           # WorkManager periodic refresh + ScheduleSync glue
-├── notify/         # Notification channels, AlarmScheduler, boot/time BroadcastReceivers
+├── notify/         # Notification channels, LiveCountdownNotifier, AlarmScheduler, boot/time receivers
 ├── widget/         # Jetpack Glance Small & Medium home-screen widgets + Canvas timeline renderer
 └── ui/
     ├── theme/      # rienquunreve pastel paper Light/Night palette + Material You toggle
-    ├── components/ # 24h DayTimelineBar, StatusProgressRing, interactive Canvas OutageBarChart
-    └── screens/    # PlaceWizardScreen (+ YASNO lookup), Schedule, Stats, Places, Settings
+    ├── components/ # 24h DayTimelineBar, StatusProgressRing, BackupAutonomyBanner, OutageBarChart
+    └── screens/    # PlaceWizardScreen (+ YASNO lookup), Schedule, BackupCalculator, Stats, Places, Settings
 ```
 
 ---

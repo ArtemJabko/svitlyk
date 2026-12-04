@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ua.rienquunreve.svitlyk.R
 import ua.rienquunreve.svitlyk.domain.model.Place
+import ua.rienquunreve.svitlyk.ui.screens.BackupCalculatorScreen
 import ua.rienquunreve.svitlyk.ui.screens.PlaceWizardScreen
 import ua.rienquunreve.svitlyk.ui.screens.PlacesScreen
 import ua.rienquunreve.svitlyk.ui.screens.ScheduleScreen
@@ -64,9 +65,10 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
             return@SvitlykTheme
         }
 
-        // Wizard overlay state (for adding or editing a place)
+        // Wizard & secondary screen overlay state
         var showAddPlace by rememberSaveable { mutableStateOf(false) }
         var editingPlaceId by rememberSaveable { mutableStateOf<Long?>(null) }
+        var showBackupCalculator by rememberSaveable { mutableStateOf(false) }
         var currentTab by rememberSaveable { mutableStateOf(MainTab.SCHEDULE) }
 
         val editingPlace: Place? = remember(editingPlaceId, state.places) {
@@ -131,6 +133,16 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                     },
                 )
             }
+            showBackupCalculator -> {
+                BackupCalculatorScreen(
+                    profile = state.settings.backupProfile,
+                    loads = state.settings.backupLoads,
+                    currentOutageMinutes = state.currentOutageMinutes,
+                    onProfileChange = viewModel::setBackupProfile,
+                    onLoadsChange = viewModel::setBackupLoads,
+                    onBack = { showBackupCalculator = false },
+                )
+            }
             else -> {
                 val semantic = SvitlykTheme.semantic
                 Scaffold(
@@ -176,6 +188,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                             onAddPlace = { showAddPlace = true },
                             onRefresh = { viewModel.refresh(force = true) },
                             onDismissError = viewModel::dismissError,
+                            onOpenBackupCalculator = { showBackupCalculator = true },
                             modifier = Modifier.padding(innerPadding),
                         )
                         MainTab.STATS -> StatsScreen(
@@ -210,9 +223,12 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                             onLeadMinutes = viewModel::setLeadMinutes,
                             onNotifyPowerBack = viewModel::setNotifyPowerBack,
                             onNotifyPossible = viewModel::setNotifyPossible,
+                            onLiveCountdownEnabled = viewModel::setLiveCountdownEnabled,
+                            onRefreshNotifications = viewModel::refreshNotifications,
                             onRefreshIntervalMinutes = viewModel::setRefreshIntervalMinutes,
                             onRefreshNow = { viewModel.refresh(force = true) },
                             onCheckUpdates = viewModel::checkForUpdates,
+                            onOpenBackupCalculator = { showBackupCalculator = true },
                             modifier = Modifier.padding(innerPadding),
                         )
                     }

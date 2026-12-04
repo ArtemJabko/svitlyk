@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.R
+import ua.rienquunreve.svitlyk.domain.backup.BackupCalculator
 import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.Place
 import ua.rienquunreve.svitlyk.domain.model.Region
@@ -73,6 +74,7 @@ import ua.rienquunreve.svitlyk.domain.time.KyivTime
 import ua.rienquunreve.svitlyk.domain.time.PowerStatus
 import ua.rienquunreve.svitlyk.domain.time.ScheduleMath
 import ua.rienquunreve.svitlyk.ui.AppUiState
+import ua.rienquunreve.svitlyk.ui.components.BackupAutonomyBanner
 import ua.rienquunreve.svitlyk.ui.components.DayTimelineBar
 import ua.rienquunreve.svitlyk.ui.components.PlaceSwitcherRow
 import ua.rienquunreve.svitlyk.ui.components.StatusProgressRing
@@ -92,6 +94,7 @@ fun ScheduleScreen(
     onAddPlace: () -> Unit,
     onRefresh: () -> Unit,
     onDismissError: () -> Unit,
+    onOpenBackupCalculator: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -305,6 +308,35 @@ fun ScheduleScreen(
                         status = state.status,
                         today = state.today,
                         now = state.now,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
+            }
+
+            // Compact backup autonomy summary when today has a planned outage
+            val backupOutageMinutes = if (place != null && state.todayOutageMinutes > 0) {
+                state.currentOutageMinutes
+            } else {
+                null
+            }
+            if (backupOutageMinutes != null) {
+                item(key = "backup_autonomy") {
+                    val autonomy = remember(
+                        state.settings.backupProfile,
+                        state.settings.backupLoads,
+                        backupOutageMinutes,
+                    ) {
+                        BackupCalculator.calculate(
+                            profile = state.settings.backupProfile,
+                            loads = state.settings.backupLoads,
+                            outageMinutes = backupOutageMinutes,
+                        )
+                    }
+                    BackupAutonomyBanner(
+                        autonomy = autonomy,
+                        outageMinutes = backupOutageMinutes,
+                        stationName = state.settings.backupProfile.name,
+                        onClick = onOpenBackupCalculator,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
