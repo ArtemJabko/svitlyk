@@ -110,10 +110,12 @@ class ChernivtsiAndCompositeTest {
     }
 
     @Test
-    fun `fallback with today beats primary with only tomorrow`() = runTest {
+    fun `slightly older fallback with today beats primary with only tomorrow`() = runTest {
         val primary = snapshot("primary", mapOf("1.1" to listOf(DaySchedule.allOn(dec4.plusDays(1)))))
         val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+            .copy(updatedAt = Instant.now(fixedClock).minusSeconds(60))
         assertThat(selectSnapshot(primary, fallback)).isEqualTo(fallback)
+        assertThat(selectSnapshot(primary, fallback.copy(isStale = true))).isEqualTo(primary)
     }
 
     @Test
@@ -138,6 +140,23 @@ class ChernivtsiAndCompositeTest {
     fun `fresh emergency notice wins over a fallback with a schedule`() = runTest {
         val primary = snapshot("primary", mapOf("1.1" to emptyList())).copy(notice = "Emergency shutdowns")
         val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(primary)
+    }
+
+    @Test
+    fun `routine notice does not block a newer non-stale fallback`() = runTest {
+        val primary = snapshot("primary", emptyMap()).copy(notice = "Schedule information")
+        val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+            .copy(updatedAt = Instant.now(fixedClock).plusSeconds(60))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(fallback)
+        assertThat(selectSnapshot(primary, fallback.copy(isStale = true))).isEqualTo(primary)
+    }
+
+    @Test
+    fun `newer stale fallback does not win when neither snapshot covers the requested queue`() = runTest {
+        val primary = snapshot("primary", emptyMap())
+        val fallback = snapshot("fallback", emptyMap())
+            .copy(isStale = true, updatedAt = Instant.now(fixedClock).plusSeconds(60))
         assertThat(selectSnapshot(primary, fallback)).isEqualTo(primary)
     }
 

@@ -84,18 +84,23 @@ class CompositeScheduleProvider(
         val pTs = primary.updatedAt
         val fTs = fallback.updatedAt
         val fallbackOlder = pTs != null && fTs != null && fTs.isBefore(pTs)
+        val fallbackNewer = pTs != null && fTs != null && fTs.isAfter(pTs)
+        val staleDowngrade = !primary.isStale && fallback.isStale
 
         // A missing schedule can be intentional (e.g. emergency shutdowns).
-        if (!primary.isStale && primary.notice != null) return primary
-        if (pFuture > 0 && (fallbackOlder || (!primary.isStale && fallback.isStale))) return primary
+        if (!primary.isStale && primary.notice != null && (!fallbackNewer || fallback.isStale)) return primary
 
         val pToday = coverage(primary, requested) { it == today }
         val fToday = coverage(fallback, requested) { it == today }
-        if (pToday != fToday) return if (fToday > pToday) fallback else primary
+        if (pToday != fToday) {
+            if (pToday > fToday || (pToday > 0 && fallbackOlder) || (pFuture > 0 && staleDowngrade)) return primary
+            return fallback
+        }
+        if (pFuture > 0 && (fallbackOlder || staleDowngrade)) return primary
         if (pFuture != fFuture) return if (fFuture > pFuture) fallback else primary
 
         if (primary.isStale && !fallback.isStale && !fallbackOlder) return fallback
-        if (pTs != null && fTs != null && fTs.isAfter(pTs)) return fallback
+        if (fallbackNewer && !staleDowngrade) return fallback
         return primary
     }
 }
