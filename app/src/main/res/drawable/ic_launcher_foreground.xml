@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle rays -->
+    <path
+        android:strokeColor="#EDB39A"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M54,23 L54,28 M34.5,31.5 L38,35 M73.5,31.5 L70,35 M27,50 L32,50 M81,50 L76,50" />
+    <!-- Bulb glass warm glow -->
+    <path
+        android:fillColor="#ECD5AA"
+        android:strokeColor="#B77A60"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M54,34 C44.6,34 37,41.6 37,51 C37,56.8 39.9,61.8 44.5,64.8 C45.8,65.7 46.5,67.1 46.5,68.7 L46.5,71 L61.5,71 L61.5,68.7 C61.5,67.1 62.2,65.7 63.5,64.8 C68.1,61.8 71,56.8 71,51 C71,41.6 63.4,34 54,34 Z" />
+    <!-- Warm spark / filament inside -->
+    <path
+        android:fillColor="#FAF5EB"
+        android:pathData="M54,42 L56.6,48.4 L63,51 L56.6,53.6 L54,60 L51.4,53.6 L45,51 L51.4,48.4 Z" />
+    <!-- Base cap in sage -->
+    <path
+        android:fillColor="#9CA77E"
+        android:strokeColor="#5D664D"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M46.5,71 L61.5,71 L60.3,77.2 C59.9,79.1 58.2,80.5 56.2,80.5 L51.8,80.5 C49.8,80.5 48.1,79.1 47.7,77.2 Z" />
+    <path
+        android:strokeColor="#5D664D"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M48,75.5 L60,75.5" />
+</vector>

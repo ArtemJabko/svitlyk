@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#FAF5EB</color>
+    <color name="night_bg">#1E1916</color>
+    <color name="brand_terracotta">#B77A60</color>
+    <color name="brand_sage">#9CA77E</color>
+    <color name="brand_tape">#ECD5AA</color>
+    <color name="ic_launcher_background">#FAF5EB</color>
+</resources>
