@@ -103,6 +103,48 @@ class ChernivtsiAndCompositeTest {
     }
 
     @Test
+    fun `CompositeScheduleProvider falls back when a requested queue is missing today`() = runTest {
+        val today = DaySchedule.allOn(dec4)
+        assertCompositeSource(
+            primaryGroups = mapOf("1.1" to listOf(today)),
+            fallbackGroups = mapOf("1.2" to listOf(today), "1.1" to listOf(today)),
+            expectedSource = "fallback",
+        )
+    }
+
+    @Test
+    fun `CompositeScheduleProvider falls back when primary only has tomorrow`() = runTest {
+        val tomorrow = DaySchedule.allOn(dec4.plusDays(1))
+        val today = DaySchedule.allOn(dec4)
+        assertCompositeSource(
+            primaryGroups = mapOf("1.1" to listOf(tomorrow), "1.2" to listOf(tomorrow)),
+            fallbackGroups = mapOf("1.1" to listOf(today), "1.2" to listOf(today)),
+            expectedSource = "fallback",
+        )
+    }
+
+    @Test
+    fun `CompositeScheduleProvider keeps primary when fallback has worse coverage today`() = runTest {
+        val today = DaySchedule.allOn(dec4)
+        assertCompositeSource(
+            primaryGroups = mapOf("1.1" to listOf(today)),
+            fallbackGroups = mapOf("2.1" to listOf(today)),
+            expectedSource = "primary",
+        )
+    }
+
+    @Test
+    fun `CompositeScheduleProvider skips fallback when primary covers every requested queue today`() = runTest {
+        val today = DaySchedule.allOn(dec4)
+        assertCompositeSource(
+            primaryGroups = mapOf("1.1" to listOf(today), "1.2" to listOf(today)),
+            fallbackGroups = emptyMap(),
+            expectedSource = "primary",
+            expectedFallbackCalls = 0,
+        )
+    }
+
+    @Test
     fun `OkHttpFetcher sends polite User-Agent and honors ETag 304 Not Modified`() = runTest {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(200).setHeader("ETag", "\"v1\"").setBody("""{"ok":true}"""))
@@ -124,6 +166,30 @@ class ChernivtsiAndCompositeTest {
         } finally {
             server.shutdown()
         }
+    }
+
+    private suspend fun assertCompositeSource(
+        primaryGroups: Map<String, List<DaySchedule>>,
+        fallbackGroups: Map<String, List<DaySchedule>>,
+        expectedSource: String,
+        expectedFallbackCalls: Int = 1,
+    ) {
+        val region = testRegion()
+        val now = Instant.now(fixedClock)
+        var fallbackCalls = 0
+        val primary = stubProvider(region) {
+            RegionSnapshot(region.id, primaryGroups, now, null, now, "primary")
+        }
+        val fallback = stubProvider(region) {
+            fallbackCalls++
+            RegionSnapshot(region.id, fallbackGroups, now, null, now, "fallback")
+        }
+
+        val result = CompositeScheduleProvider(primary, fallback, fixedClock).schedule(setOf("1.1", "1.2"))
+
+        assertThat(fallbackCalls).isEqualTo(expectedFallbackCalls)
+        assertThat(result.sourceName).isEqualTo(expectedSource)
+        assertThat(result.groups).isEqualTo(if (expectedSource == "primary") primaryGroups else fallbackGroups)
     }
 
     private fun stubProvider(region: Region, block: suspend () -> RegionSnapshot) = object : ScheduleProvider {

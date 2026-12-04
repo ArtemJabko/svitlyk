@@ -7,11 +7,13 @@ import ua.rienquunreve.svitlyk.domain.model.RegionSnapshot
 import ua.rienquunreve.svitlyk.domain.time.KyivTime
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Primary + fallback provider wrapper.
- * - Tries [primary] first; on error, stale response, or missing today's data, falls back to [fallback].
- * - Never downgrades a fresher primary snapshot to an older fallback snapshot.
+ * - Tries [primary] first; checks [fallback] on error, stale response, or incomplete coverage today.
+ * - Prefers the snapshot covering more requested queues today. When coverage is equal it does
+ *   not replace a newer snapshot with an older one.
  */
 class CompositeScheduleProvider(
     val primary: ScheduleProvider,
@@ -40,7 +42,9 @@ class CompositeScheduleProvider(
         }
 
         val primarySnap = primaryResult.getOrNull()
-        if (primarySnap != null && !primarySnap.isStale && hasCurrentData(primarySnap, groupIds, today)) {
+        val requested = groupIds.ifEmpty { primarySnap?.groups?.keys.orEmpty() }
+        val primaryCoverage = primarySnap?.let { todayCoverage(it, requested, today) } ?: 0
+        if (primarySnap != null && !primarySnap.isStale && requested.isNotEmpty() && primaryCoverage == requested.size) {
             return primarySnap
         }
 
@@ -56,30 +60,22 @@ class CompositeScheduleProvider(
         return when {
             primarySnap == null && fallbackSnap != null -> fallbackSnap
             primarySnap != null && fallbackSnap == null -> primarySnap
-            primarySnap != null && fallbackSnap != null -> pickBetter(primarySnap, fallbackSnap, groupIds, today)
+            primarySnap != null && fallbackSnap != null -> {
+                val fallbackCoverage = todayCoverage(fallbackSnap, requested.ifEmpty { fallbackSnap.groups.keys }, today)
+                when {
+                    fallbackCoverage > primaryCoverage -> fallbackSnap
+                    fallbackCoverage < primaryCoverage -> primarySnap
+                    else -> pickByFreshness(primarySnap, fallbackSnap)
+                }
+            }
             else -> throw (primaryResult.exceptionOrNull() ?: ProviderException("All providers failed for $id"))
         }
     }
 
-    private fun hasCurrentData(snap: RegionSnapshot, requested: Set<String>, today: java.time.LocalDate): Boolean {
-        val keysToCheck = requested.ifEmpty { snap.groups.keys }
-        if (keysToCheck.isEmpty()) return false
-        return keysToCheck.any { gid ->
-            snap.groups[gid]?.any { !it.date.isBefore(today) } == true
-        }
-    }
+    private fun todayCoverage(snap: RegionSnapshot, requested: Set<String>, today: LocalDate): Int =
+        requested.count { gid -> snap.groups[gid]?.any { it.date == today } == true }
 
-    private fun pickBetter(
-        primary: RegionSnapshot,
-        fallback: RegionSnapshot,
-        requested: Set<String>,
-        today: java.time.LocalDate,
-    ): RegionSnapshot {
-        val pHas = hasCurrentData(primary, requested, today)
-        val fHas = hasCurrentData(fallback, requested, today)
-        if (!pHas && fHas) return fallback
-        if (pHas && !fHas) return primary
-        // Both have data: prefer non-stale, and never overwrite fresher updatedAt with older
+    private fun pickByFreshness(primary: RegionSnapshot, fallback: RegionSnapshot): RegionSnapshot {
         if (primary.isStale && !fallback.isStale) {
             val pTs = primary.updatedAt
             val fTs = fallback.updatedAt
