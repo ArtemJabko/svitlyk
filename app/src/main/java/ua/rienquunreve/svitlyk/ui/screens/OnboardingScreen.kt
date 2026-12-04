@@ -306,6 +306,23 @@ private fun RegionStep(
     val context = LocalContext.current
     val locale = Format.locale(context)
     val semantic = SvitlykTheme.semantic
+    var query by rememberSaveable { mutableStateOf("") }
+    val filteredRegions = remember(regions, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) regions
+        else regions.filter { r ->
+            r.name.uk.lowercase().contains(q) ||
+                r.name.en.lowercase().contains(q) ||
+                r.name.ru.lowercase().contains(q) ||
+                r.operator.uk.lowercase().contains(q) ||
+                r.operator.en.lowercase().contains(q)
+        }
+    }
+    val searchPlaceholder = when (locale.language.lowercase()) {
+        "en" -> "Search region…"
+        "ru" -> "Поиск области…"
+        else -> "Пошук області…"
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
@@ -359,10 +376,20 @@ private fun RegionStep(
                     style = MaterialTheme.typography.bodyMedium,
                     color = semantic.muted,
                 )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(searchPlaceholder) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
-        items(regions, key = { it.id }) { region ->
+        items(filteredRegions, key = { it.id }) { region ->
             val selected = region.id == selectedRegionId
             Surface(
                 shape = RoundedCornerShape(18.dp),
