@@ -103,6 +103,86 @@ class ChernivtsiAndCompositeTest {
     }
 
     @Test
+    fun `missing requested queue triggers fallback even when primary has today for another queue`() = runTest {
+        val primary = snapshot("primary", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+        val fallback = snapshot("fallback", primary.groups + ("1.2" to listOf(DaySchedule.allOn(dec4))))
+        assertThat(selectSnapshot(primary, fallback, setOf("1.1", "1.2"))).isEqualTo(fallback)
+    }
+
+    @Test
+    fun `slightly older fallback with today beats primary with only tomorrow`() = runTest {
+        val primary = snapshot("primary", mapOf("1.1" to listOf(DaySchedule.allOn(dec4.plusDays(1)))))
+        val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+            .copy(updatedAt = Instant.now(fixedClock).minusSeconds(60))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(fallback)
+        assertThat(selectSnapshot(primary, fallback.copy(isStale = true))).isEqualTo(primary)
+    }
+
+    @Test
+    fun `tomorrow schedule beats a newer empty fallback when neither has today`() = runTest {
+        val primary = snapshot("primary", mapOf("1.1" to listOf(DaySchedule.allOn(dec4.plusDays(1)))))
+        val fallback = snapshot("fallback", emptyMap()).copy(updatedAt = Instant.now(fixedClock).plusSeconds(60))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(primary)
+    }
+
+    @Test
+    fun `older or stale fallback does not overwrite a fresh partial schedule`() = runTest {
+        val today = listOf(DaySchedule.allOn(dec4))
+        val primary = snapshot("primary", mapOf("1.1" to today))
+        val fallback = snapshot("fallback", mapOf("1.1" to today, "1.2" to today))
+        val requested = setOf("1.1", "1.2")
+        assertThat(selectSnapshot(primary, fallback.copy(updatedAt = Instant.now(fixedClock).minusSeconds(60)), requested))
+            .isEqualTo(primary)
+        assertThat(selectSnapshot(primary, fallback.copy(isStale = true), requested)).isEqualTo(primary)
+    }
+
+    @Test
+    fun `fresh emergency notice wins over a fallback with a schedule`() = runTest {
+        val primary = snapshot("primary", mapOf("1.1" to emptyList())).copy(notice = "Emergency shutdowns")
+        val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(primary)
+    }
+
+    @Test
+    fun `routine notice does not block a newer non-stale fallback`() = runTest {
+        val primary = snapshot("primary", emptyMap()).copy(notice = "Schedule information")
+        val fallback = snapshot("fallback", mapOf("1.1" to listOf(DaySchedule.allOn(dec4))))
+            .copy(updatedAt = Instant.now(fixedClock).plusSeconds(60))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(fallback)
+        assertThat(selectSnapshot(primary, fallback.copy(isStale = true))).isEqualTo(primary)
+    }
+
+    @Test
+    fun `newer stale fallback does not win when neither snapshot covers the requested queue`() = runTest {
+        val primary = snapshot("primary", emptyMap())
+        val fallback = snapshot("fallback", emptyMap())
+            .copy(isStale = true, updatedAt = Instant.now(fixedClock).plusSeconds(60))
+        assertThat(selectSnapshot(primary, fallback)).isEqualTo(primary)
+    }
+
+    @Test
+    fun `empty queue request evaluates each snapshot's own groups`() = runTest {
+        val primary = snapshot("primary", mapOf("1.1" to emptyList()))
+        val fallback = snapshot("fallback", mapOf("1.2" to listOf(DaySchedule.allOn(dec4))))
+        assertThat(selectSnapshot(primary, fallback, emptySet())).isEqualTo(fallback)
+    }
+
+    private fun snapshot(source: String, groups: Map<String, List<DaySchedule>>): RegionSnapshot {
+        val now = Instant.now(fixedClock)
+        return RegionSnapshot("test", groups, now, null, now, source)
+    }
+
+    private suspend fun selectSnapshot(
+        primary: RegionSnapshot,
+        fallback: RegionSnapshot,
+        groups: Set<String> = setOf("1.1"),
+    ): RegionSnapshot {
+        val region = testRegion()
+        return CompositeScheduleProvider(stubProvider(region) { primary }, stubProvider(region) { fallback }, fixedClock)
+            .schedule(groups)
+    }
+
+    @Test
     fun `OkHttpFetcher sends polite User-Agent and honors ETag 304 Not Modified`() = runTest {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(200).setHeader("ETag", "\"v1\"").setBody("""{"ok":true}"""))
