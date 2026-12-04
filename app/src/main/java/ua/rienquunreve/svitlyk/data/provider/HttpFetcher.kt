@@ -63,10 +63,10 @@ class OkHttpFetcher(
                     return@withContext cached.body
                 }
                 if (resp.code == 403 || resp.code == 429) {
-                    throw ProviderException("HTTP ${resp.code} from source (rate-limited or blocked)")
+                    throw ProviderException("HTTP ${resp.code} from source (rate-limited or blocked)", httpCode = resp.code)
                 }
                 if (!resp.isSuccessful) {
-                    throw ProviderException("HTTP ${resp.code} from source")
+                    throw ProviderException("HTTP ${resp.code} from source", httpCode = resp.code)
                 }
                 val body = resp.body ?: throw ProviderException("Empty response body")
                 val bytes = readBounded(body.byteStream(), maxBytes)

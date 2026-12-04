@@ -18,11 +18,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.AppContainer
+import ua.rienquunreve.svitlyk.BuildConfig
 import ua.rienquunreve.svitlyk.data.prefs.Settings
 import ua.rienquunreve.svitlyk.data.prefs.ThemeMode
 import ua.rienquunreve.svitlyk.data.provider.AddressOption
 import ua.rienquunreve.svitlyk.data.provider.YasnoLookupConfig
 import ua.rienquunreve.svitlyk.data.repo.FetchState
+import ua.rienquunreve.svitlyk.data.update.UpdateCheckResult
 import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.Group
 import ua.rienquunreve.svitlyk.domain.model.Place
@@ -37,6 +39,12 @@ import ua.rienquunreve.svitlyk.domain.time.PowerStatus
 import ua.rienquunreve.svitlyk.domain.time.ScheduleMath
 import java.time.Instant
 import java.time.LocalDate
+
+sealed interface UpdateUiState {
+    data object Idle : UpdateUiState
+    data object Checking : UpdateUiState
+    data class Done(val result: UpdateCheckResult) : UpdateUiState
+}
 
 data class AppUiState(
     val loaded: Boolean = false,
@@ -56,6 +64,7 @@ data class AppUiState(
     val refreshError: String? = null,
     val statsPeriod: StatsPeriod = StatsPeriod.WEEK,
     val statsSummary: StatsSummary? = null,
+    val updateState: UpdateUiState = UpdateUiState.Idle,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,6 +73,7 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
     private val isRefreshing = MutableStateFlow(false)
     private val refreshError = MutableStateFlow<String?>(null)
     private val statsPeriod = MutableStateFlow(StatsPeriod.WEEK)
+    private val updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
 
     private val ticker: Flow<Instant> = flow {
         while (true) {
@@ -121,10 +131,11 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
         isRefreshing,
         refreshError,
         statsPeriod,
-    ) { core, refreshing, error, period ->
+        updateState,
+    ) { core, refreshing, error, period, updState ->
         val places = core.places
         if (places == null) {
-            AppUiState(loaded = false, settings = core.settings)
+            AppUiState(loaded = false, settings = core.settings, updateState = updState)
         } else {
             val selected = places.firstOrNull { it.id == core.settings.selectedPlaceId } ?: places.firstOrNull()
             val today = KyivTime.today(core.now)
@@ -159,6 +170,7 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
                 refreshError = error,
                 statsPeriod = period,
                 statsSummary = stats,
+                updateState = updState,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
@@ -225,6 +237,15 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
 
     fun dismissError() {
         refreshError.value = null
+    }
+
+    fun checkForUpdates() {
+        if (updateState.value is UpdateUiState.Checking) return
+        viewModelScope.launch {
+            updateState.value = UpdateUiState.Checking
+            val result = container.updateChecker.checkLatest(BuildConfig.VERSION_NAME)
+            updateState.value = UpdateUiState.Done(result)
+        }
     }
 
     fun addPlace(name: String, regionId: String, groupId: String, icon: PlaceIcon, onSaved: () -> Unit = {}) {

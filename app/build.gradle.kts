@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,30 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.isFile) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
+val releaseStoreFilePath = keystoreProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("SVITLYK_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+val releaseStorePassword = keystoreProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("SVITLYK_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = keystoreProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("SVITLYK_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = keystoreProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("SVITLYK_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseKeystoreFile = releaseStoreFilePath?.let { path ->
+    val f = file(path)
+    if (f.isAbsolute) f else rootProject.file(path)
+}
+val hasReleaseSigning = releaseKeystoreFile != null &&
+    releaseKeystoreFile.isFile &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
 
 android {
     namespace = "ua.rienquunreve.svitlyk"
@@ -15,9 +41,23 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     androidResources {
@@ -34,9 +74,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so `assembleRelease` produces an installable APK
-            // for demo purposes. Replace with your own signing config for distribution.
-            signingConfig = signingConfigs.getByName("debug")
+            // Uses keystore.properties or SVITLYK_KEYSTORE_* env vars when present;
+            // falls back to unsigned release build so open-source forks can run assembleRelease.
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
         }
     }
     compileOptions {

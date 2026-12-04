@@ -57,6 +57,17 @@
     <string name="refresh_action">Оновити</string>
     <string name="refresh_error_prefix">Помилка оновлення: %1$s</string>
     <string name="add_place_chip">Додати</string>
+    <string name="share_schedule_action">Поділитися графіком</string>
+    <string name="share_schedule_chooser">Поділитися графіком</string>
+    <string name="share_outages_heading">Заплановані відключення</string>
+    <string name="share_total_off">Всього без світла: %1$s</string>
+    <string name="share_total_off_and_maybe">Без світла: %1$s · Можливі: %2$s</string>
+    <string name="share_footer_brand">Світлик · rienquunreve.com</string>
+    <string name="share_updated_at">Оновлено %1$s</string>
+    <string name="share_error">Не вдалося підготувати картку</string>
+    <string name="timeline_bar_cd">24-годинна шкала графіка. Торкніться або проведіть пальцем, щоб переглянути інтервали.</string>
+    <string name="timeline_inspect_hint">Торкніться шкали для деталей</string>
+    <string name="timeline_clear_selection">Приховати підказку</string>
 
     <!-- Onboarding & place editor -->
     <string name="onboarding_welcome_title">Привіт, це Світлик</string>
@@ -169,6 +180,14 @@
     <string name="settings_version">Версія %1$s</string>
     <string name="settings_website">rienquunreve.com</string>
     <string name="settings_github">Вихідний код на GitHub</string>
+    <string name="settings_check_updates">Перевірити оновлення</string>
+    <string name="settings_checking_updates">Перевіряємо оновлення…</string>
+    <string name="settings_update_up_to_date">У вас остання версія</string>
+    <string name="settings_update_no_release">Опублікованих релізів ще немає</string>
+    <string name="settings_update_network_error">Помилка мережі</string>
+    <string name="settings_update_available">Доступне оновлення: v%1$s</string>
+    <string name="settings_update_download">Завантажити</string>
+    <string name="settings_update_open_release">Сторінка релізу</string>
 
     <!-- Notifications -->
     <string name="channel_outage">Попередження про відключення</string>

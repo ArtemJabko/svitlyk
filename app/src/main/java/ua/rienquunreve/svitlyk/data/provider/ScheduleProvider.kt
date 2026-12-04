@@ -25,4 +25,8 @@ interface ScheduleProvider {
     suspend fun schedule(groupIds: Set<String>): RegionSnapshot
 }
 
-class ProviderException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class ProviderException(
+    message: String,
+    cause: Throwable? = null,
+    val httpCode: Int? = null,
+) : Exception(message, cause)

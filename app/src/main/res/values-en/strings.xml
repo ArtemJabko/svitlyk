@@ -57,6 +57,17 @@
     <string name="refresh_action">Refresh</string>
     <string name="refresh_error_prefix">Refresh failed: %1$s</string>
     <string name="add_place_chip">Add</string>
+    <string name="share_schedule_action">Share schedule</string>
+    <string name="share_schedule_chooser">Share schedule</string>
+    <string name="share_outages_heading">Planned outages</string>
+    <string name="share_total_off">Total without power: %1$s</string>
+    <string name="share_total_off_and_maybe">No power: %1$s · Possible: %2$s</string>
+    <string name="share_footer_brand">Svitlyk · rienquunreve.com</string>
+    <string name="share_updated_at">Updated %1$s</string>
+    <string name="share_error">Could not create share card</string>
+    <string name="timeline_bar_cd">24-hour schedule timeline. Tap or drag to inspect intervals.</string>
+    <string name="timeline_inspect_hint">Tap bar to inspect</string>
+    <string name="timeline_clear_selection">Clear selection</string>
 
     <!-- Onboarding & place editor -->
     <string name="onboarding_welcome_title">Hello, I\'m Svitlyk</string>
@@ -169,6 +180,14 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_website">rienquunreve.com</string>
     <string name="settings_github">Source code on GitHub</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_checking_updates">Checking for updates…</string>
+    <string name="settings_update_up_to_date">You\'re on the latest version</string>
+    <string name="settings_update_no_release">No release found yet</string>
+    <string name="settings_update_network_error">Network error</string>
+    <string name="settings_update_available">Update available: v%1$s</string>
+    <string name="settings_update_download">Download</string>
+    <string name="settings_update_open_release">Release page</string>
 
     <!-- Notifications -->
     <string name="channel_outage">Outage warnings</string>

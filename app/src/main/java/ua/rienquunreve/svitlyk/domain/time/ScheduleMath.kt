@@ -99,6 +99,45 @@ object ScheduleMath {
         buildIntervals(listOf(day), zone)
 
     /**
+     * Builds visual timeline segments for [day], pairing each merged [Interval] with its
+     * 48-slot bounds `[startSlot, endSlot)` for interactive timeline scrubbing and inspection.
+     */
+    fun daySegments(day: DaySchedule, zone: ZoneId = KyivTime.ZONE): List<DaySegment> {
+        val out = ArrayList<DaySegment>()
+        for (i in 0 until SLOTS_PER_DAY) {
+            val start = slotStart(day.date, i, zone)
+            val end = slotStart(day.date, i + 1, zone)
+            if (!end.isAfter(start)) continue
+            val state = day.slots[i]
+            val last = out.lastOrNull()
+            if (last != null && last.interval.state == state && last.interval.end == start) {
+                out[out.size - 1] = last.copy(
+                    endSlot = i + 1,
+                    interval = last.interval.copy(end = end),
+                )
+            } else {
+                out += DaySegment(
+                    startSlot = i,
+                    endSlot = i + 1,
+                    interval = Interval(start, end, state),
+                )
+            }
+        }
+        return out
+    }
+
+    /** Resolves a normalized horizontal bar position `fraction` in `[0, 1]` to a [DaySegment]. */
+    fun segmentAtFraction(segments: List<DaySegment>, fraction: Float): DaySegment? {
+        if (segments.isEmpty()) return null
+        val clamped = fraction.coerceIn(0f, 0.9999f)
+        val slot = (clamped * SLOTS_PER_DAY).toInt().coerceIn(0, SLOTS_PER_DAY - 1)
+        return segments.firstOrNull { slot in it.startSlot until it.endSlot }
+            ?: segments.minByOrNull { seg ->
+                minOf(kotlin.math.abs(slot - seg.startSlot), kotlin.math.abs(slot - (seg.endSlot - 1)))
+            }
+    }
+
+    /**
      * Current status at [now]: what's going on, since when, until when, and what comes next.
      * Returns null when [now] isn't covered by any known schedule.
      */
@@ -124,6 +163,16 @@ object ScheduleMath {
         val next = status.nextState ?: return null
         return status.until to next
     }
+}
+
+data class DaySegment(
+    val startSlot: Int,
+    val endSlot: Int,
+    val interval: Interval,
+) {
+    val startFraction: Float get() = startSlot / SLOTS_PER_DAY.toFloat()
+    val endFraction: Float get() = endSlot / SLOTS_PER_DAY.toFloat()
+    val centerFraction: Float get() = (startFraction + endFraction) / 2f
 }
 
 data class PowerStatus(
