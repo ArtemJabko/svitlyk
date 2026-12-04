@@ -129,4 +129,23 @@ class DtekJsonMirrorProviderTest {
         val emptySnap = DtekJsonMirrorProvider.parse(emptyArrayJson, "test", "https://example.test", "mirror", fetchedAt, dec4)
         assertThat(emptySnap.groups).isEmpty()
     }
+
+    @Test
+    fun `parses live Cherkasy Oblast OE_OUTAGE_DATA fixture with all 12 subqueues`() {
+        val snap = DtekJsonMirrorProvider.parse(
+            body = fixture("oe_cherkasy.json"),
+            regionId = "cherkasy",
+            sourceUrl = "https://raw.githubusercontent.com/yaroslav2901/OE_OUTAGE_DATA/main/data/Cherkasyoblenergo.json",
+            sourceName = "OE_OUTAGE_DATA",
+            fetchedAt = fetchedAt,
+            todayKyiv = dec4,
+        )
+        assertThat(snap.groups).hasSize(12)
+        assertThat(snap.groups.keys).containsAtLeast("1.1", "1.2", "6.1", "6.2")
+        val day = snap.groups["1.1"]!!.single()
+        assertThat(day.date).isEqualTo(dec4)
+        assertThat(day.slots[4]).isEqualTo(SlotState.OFF) // hour 3 = no -> 02:00..02:30
+        assertThat(day.slots[5]).isEqualTo(SlotState.OFF) // hour 3 = no -> 02:30..03:00
+        assertThat(day.slots[0]).isEqualTo(SlotState.ON)  // hour 1 = yes
+    }
 }

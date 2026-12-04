@@ -27,6 +27,7 @@ class ProviderRegistry(val providers: List<ScheduleProvider>) {
         private const val OUTAGE_DATA_UA = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data"
         private const val OUTAGE_DATA_IF = "https://raw.githubusercontent.com/samokisha/outage-data-if/main/data/ivano-frankivsk.json"
         private const val GPV_ZOE = "https://raw.githubusercontent.com/milkmann/gpv-zoe-zaporizhzhia/main/data/Zaporizhzhiaoblenergo.json"
+        private const val OE_OUTAGE_DATA = "https://raw.githubusercontent.com/yaroslav2901/OE_OUTAGE_DATA/main/data"
 
         private val DEFAULT_HINT = LocalizedText(
             uk = "Номер черги (групи) можна дізнатися за вашою адресою на сайті обленерго або у платіжці.",
@@ -119,6 +120,69 @@ class ProviderRegistry(val providers: List<ScheduleProvider>) {
                 ),
                 lookupUrl = "https://oblenergo.cv.ua/shutdowns/",
             )
+            val cherkasyRegion = Region(
+                id = "cherkasy",
+                name = LocalizedText("Черкаська область", "Cherkasy Oblast", "Черкасская область"),
+                operator = LocalizedText("ПАТ «Черкасиобленерго»", "Cherkasyoblenergo", "ПАО «Черкассыоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://cherkasyoblenergo.com/off",
+            )
+            val kharkivRegion = Region(
+                id = "kharkiv",
+                name = LocalizedText("Харківська область", "Kharkiv Oblast", "Харьковская область"),
+                operator = LocalizedText("АТ «Харківобленерго»", "Kharkivoblenergo", "АО «Харьковоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://oblenergo.kharkov.ua/uk/gaoinfo",
+            )
+            val poltavaRegion = Region(
+                id = "poltava",
+                name = LocalizedText("Полтавська область", "Poltava Oblast", "Полтавская область"),
+                operator = LocalizedText("АТ «Полтаваобленерго»", "Poltavaoblenergo", "АО «Полтаваоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://www.poe.pl.ua/disconnection/power-outages/",
+            )
+            val ternopilRegion = Region(
+                id = "ternopil",
+                name = LocalizedText("Тернопільська область", "Ternopil Oblast", "Тернопольская область"),
+                operator = LocalizedText("ВАТ «Тернопільобленерго»", "Ternopiloblenergo", "ОАО «Тернопольоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://poweron.toe.com.ua/",
+            )
+            val khmelnytskyiRegion = Region(
+                id = "khmelnytskyi",
+                name = LocalizedText("Хмельницька область", "Khmelnytskyi Oblast", "Хмельницкая область"),
+                operator = LocalizedText("АТ «Хмельницькобленерго»", "Khmelnytskoblenergo", "АО «Хмельницкоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://hoe.com.ua/page/pogodinni-vidkljuchennja",
+            )
+            val rivneRegion = Region(
+                id = "rivne",
+                name = LocalizedText("Рівненська область", "Rivne Oblast", "Ровенская область"),
+                operator = LocalizedText("ПрАТ «Рівнеобленерго»", "Rivneoblenergo", "ЧАО «Ровнооблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://www.roe.vsei.ua/disconnections",
+            )
+            val chernihivRegion = Region(
+                id = "chernihiv",
+                name = LocalizedText("Чернігівська область", "Chernihiv Oblast", "Черниговская область"),
+                operator = LocalizedText("АТ «Чернігівобленерго»", "Chernihivoblenergo", "АО «Черниговоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://chernihivoblenergo.com.ua/blackouts",
+            )
+            val zakarpattiaRegion = Region(
+                id = "zakarpattia",
+                name = LocalizedText("Закарпатська область", "Zakarpattia Oblast", "Закарпатская область"),
+                operator = LocalizedText("ПрАТ «Закарпаттяобленерго»", "Zakarpattiaoblenergo", "ЧАО «Закарпатьеоблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://zakarpat.energy/customers/break-in-electricity-supply/schedule/",
+            )
+            val zhytomyrRegion = Region(
+                id = "zhytomyr",
+                name = LocalizedText("Житомирська область", "Zhytomyr Oblast", "Житомирская область"),
+                operator = LocalizedText("АТ «Житомиробленерго»", "Zhytomyroblenergo", "АО «Житомироблэнерго»"),
+                groupHint = DEFAULT_HINT,
+                lookupUrl = "https://www.ztoe.com.ua/unhooking-search.php",
+            )
             val demoRegion = FakeScheduleProvider.DEMO_REGION.copy(
                 name = LocalizedText("Демо-регіон (офлайн)", "Demo region (offline)", "Демо-регион (офлайн)"),
             )
@@ -180,9 +244,42 @@ class ProviderRegistry(val providers: List<ScheduleProvider>) {
                         fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
                         http = http,
                     ),
-                    // 6. Lviv Oblast (LOE official API)
-                    LoeLvivProvider(region = lvivRegion, http = http),
-                    // 7. Ivano-Frankivsk Oblast (Prykarpattya official API + outage-data-if MIT fallback)
+                    // 6. Lviv Oblast (LOE official API + OE_OUTAGE_DATA fallback)
+                    CompositeScheduleProvider(
+                        primary = LoeLvivProvider(region = lvivRegion, http = http),
+                        fallback = DtekJsonMirrorProvider(
+                            region = lvivRegion,
+                            feedUrl = "$OE_OUTAGE_DATA/Lvivoblenerho.json",
+                            sourceName = "OE_OUTAGE_DATA",
+                            fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                            http = http,
+                        ),
+                    ),
+                    // 7. Cherkasy Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = cherkasyRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Cherkasyoblenergo.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 8. Kharkiv Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = kharkivRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Kharkivoblenerho.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 9. Poltava Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = poltavaRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Poltavaoblenergo.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 10. Ivano-Frankivsk Oblast (Prykarpattya official API + outage-data-if MIT fallback)
                     CompositeScheduleProvider(
                         primary = PrykarpattiaProvider(region = ivanoFrankivskRegion, http = http),
                         fallback = DtekJsonMirrorProvider(
@@ -193,19 +290,76 @@ class ProviderRegistry(val providers: List<ScheduleProvider>) {
                             http = http,
                         ),
                     ),
-                    // 8. Mykolaiv Oblast (Mykolaivoblenergo official REST API)
+                    // 11. Mykolaiv Oblast (Mykolaivoblenergo official REST API)
                     MykolaivProvider(region = mykolaivRegion, http = http),
-                    // 9. Zaporizhzhia Oblast (gpv-zoe-zaporizhzhia MIT)
+                    // 12. Zaporizhzhia Oblast (gpv-zoe-zaporizhzhia MIT + OE_OUTAGE_DATA fallback)
+                    CompositeScheduleProvider(
+                        primary = DtekJsonMirrorProvider(
+                            region = zaporizhzhiaRegion,
+                            feedUrl = GPV_ZOE,
+                            sourceName = "gpv-zoe-zaporizhzhia (MIT)",
+                            fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                            http = http,
+                        ),
+                        fallback = DtekJsonMirrorProvider(
+                            region = zaporizhzhiaRegion,
+                            feedUrl = "$OE_OUTAGE_DATA/Zaporizhzhiaoblenergo.json",
+                            sourceName = "OE_OUTAGE_DATA",
+                            fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                            http = http,
+                        ),
+                    ),
+                    // 13. Chernivtsi Oblast (Chernivtsioblenergo official HTML)
+                    ChernivtsiHtmlProvider(region = chernivtsiRegion, http = http),
+                    // 14. Ternopil Oblast (OE_OUTAGE_DATA)
                     DtekJsonMirrorProvider(
-                        region = zaporizhzhiaRegion,
-                        feedUrl = GPV_ZOE,
-                        sourceName = "gpv-zoe-zaporizhzhia (MIT)",
+                        region = ternopilRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Ternopiloblenerho.json",
+                        sourceName = "OE_OUTAGE_DATA",
                         fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
                         http = http,
                     ),
-                    // 10. Chernivtsi Oblast (Chernivtsioblenergo official HTML)
-                    ChernivtsiHtmlProvider(region = chernivtsiRegion, http = http),
-                    // 11. Offline Demo mode for testing / reviewers without network
+                    // 15. Khmelnytskyi Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = khmelnytskyiRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Khmelnytskoblenerho.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 16. Rivne Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = rivneRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Rivneoblenergo.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 17. Chernihiv Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = chernihivRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Chernihivoblenergo.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 18. Zakarpattia Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = zakarpattiaRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Zakarpattiaoblenerho.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 19. Zhytomyr Oblast (OE_OUTAGE_DATA)
+                    DtekJsonMirrorProvider(
+                        region = zhytomyrRegion,
+                        feedUrl = "$OE_OUTAGE_DATA/Zhytomyroblenergo.json",
+                        sourceName = "OE_OUTAGE_DATA",
+                        fallbackGroupIds = YasnoProvider.STANDARD_12_GROUPS,
+                        http = http,
+                    ),
+                    // 20. Offline Demo mode for testing / reviewers without network
                     FakeScheduleProvider(region = demoRegion),
                 ),
             )
