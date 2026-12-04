@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.AppContainer
@@ -76,6 +77,20 @@ data class AppUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
+internal fun observeSelectedScheduleDays(
+    selectedPlace: Flow<Place?>,
+    now: Flow<Instant>,
+    observeDays: (String, String, LocalDate, LocalDate) -> Flow<List<DaySchedule>>,
+): Flow<List<DaySchedule>> = combine(
+    selectedPlace,
+    now.map { KyivTime.today(it) }.distinctUntilChanged(),
+) { place, today -> place to today }
+    .flatMapLatest { (place, today) ->
+        if (place == null) flowOf(emptyList())
+        else observeDays(place.regionId, place.groupId, today.minusDays(70), today.plusDays(1))
+    }
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
 
     private val isRefreshing = MutableStateFlow(false)
@@ -112,7 +127,7 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
             emit(Instant.now())
             delay(15_000L)
         }
-    }
+    }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     private val placesLoaded: StateFlow<List<Place>?> = container.places.places
         .map<List<Place>, List<Place>?> { it }
@@ -134,19 +149,7 @@ class SvitlykViewModel(private val container: AppContainer) : ViewModel() {
         else places.firstOrNull { it.id == settings.selectedPlaceId } ?: places.first()
     }.distinctUntilChanged()
 
-    private val schedulesFlow: Flow<List<DaySchedule>> = selectedPlaceFlow.flatMapLatest { place ->
-        if (place == null) {
-            flowOf(emptyList())
-        } else {
-            val today = KyivTime.today()
-            container.schedules.observeDays(
-                regionId = place.regionId,
-                groupId = place.groupId,
-                from = today.minusDays(70),
-                to = today.plusDays(1),
-            )
-        }
-    }
+    private val schedulesFlow = observeSelectedScheduleDays(selectedPlaceFlow, ticker, container.schedules::observeDays)
 
     private data class CoreInputs(
         val places: List<Place>?,
