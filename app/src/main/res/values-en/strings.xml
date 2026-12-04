@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Svitlyk</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_schedule">Schedule</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_places">Places</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Power states -->
+    <string name="state_on">Power is ON</string>
+    <string name="state_off">Power is OFF</string>
+    <string name="state_maybe">Possible outage</string>
+    <string name="state_on_short">Power ON</string>
+    <string name="state_off_short">No power</string>
+    <string name="state_maybe_short">Possible</string>
+    <string name="state_noun_on">power</string>
+    <string name="state_noun_off">outage</string>
+    <string name="state_noun_maybe">possible outage</string>
+
+    <!-- Time / duration formatting -->
+    <string name="duration_m">%1$d min</string>
+    <string name="duration_h">%1$d h</string>
+    <string name="duration_hm">%1$d h %2$d min</string>
+    <string name="hours_short">%1$s h</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="until_time">until %1$s</string>
+    <string name="until_end_of_data">until end of schedule</string>
+    <string name="remaining_exact">%1$s left</string>
+    <string name="remaining_approx">~%1$s left</string>
+    <string name="next_outage_line">Next outage: %1$s–%2$s</string>
+    <string name="next_power_back_line">Power returns: %1$s</string>
+    <string name="no_outages_day">No outages scheduled</string>
+    <string name="updated_just_now">updated just now</string>
+    <string name="updated_min_ago">updated %1$d min ago</string>
+    <string name="updated_hours_ago">updated %1$d h ago</string>
+    <string name="updated_days_ago">updated %1$d d ago</string>
+
+    <!-- Status / main screen -->
+    <string name="status_unknown">No data</string>
+    <string name="status_no_data_short">Pull to refresh</string>
+    <string name="status_no_data_body">The schedule for this queue is not loaded yet. Pull down to refresh.</string>
+    <string name="group_badge">Queue %1$s</string>
+    <string name="demo_badge">Demo</string>
+    <string name="demo_banner">Showing demo schedule data. Real regional schedules appear once connected to a live provider.</string>
+    <string name="schedule_tomorrow_missing">Tomorrow\'s schedule is not published yet</string>
+    <string name="expand_breakdown">Hourly breakdown</string>
+    <string name="collapse_breakdown">Hide breakdown</string>
+    <string name="view_intervals">Intervals</string>
+    <string name="view_slots_30m">Every 30 min</string>
+    <string name="day_outage_summary">Without power: %1$s</string>
+    <string name="day_maybe_summary">Possible: %1$s</string>
+    <string name="source_link">Source</string>
+    <string name="refresh_action">Refresh</string>
+    <string name="refresh_error_prefix">Refresh failed: %1$s</string>
+    <string name="add_place_chip">Add</string>
+
+    <!-- Onboarding & place editor -->
+    <string name="onboarding_welcome_title">Hello, I\'m Svitlyk</string>
+    <string name="onboarding_welcome_subtitle">A calm, cozy power outage schedule for the places you care about.</string>
+    <string name="step_region_title">Choose your region</string>
+    <string name="step_region_subtitle">Which region should we load outage schedules for?</string>
+    <string name="step_group_title">Choose your queue (group)</string>
+    <string name="step_group_subtitle">Select your outage queue for %1$s.</string>
+    <string name="find_group_button">Look up your queue online</string>
+    <string name="step_name_title">Name this place</string>
+    <string name="step_name_subtitle">You can add multiple places and switch between them quickly.</string>
+    <string name="place_name_label">Place name</string>
+    <string name="place_name_placeholder">e.g. Home</string>
+    <string name="preset_home">Home</string>
+    <string name="preset_work">Work</string>
+    <string name="preset_parents">Parents</string>
+    <string name="preset_country">Country house</string>
+    <string name="preset_other">Other</string>
+    <string name="action_next">Next</string>
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="step_indicator">Step %1$d of %2$d</string>
+
+    <!-- Places management -->
+    <string name="places_title">My places</string>
+    <string name="places_add">Add place</string>
+    <string name="places_edit_title">Edit place</string>
+    <string name="places_add_title">New place</string>
+    <string name="places_widget_primary">On widget</string>
+    <string name="places_set_widget">Show on widget</string>
+    <string name="places_move_up">Move up</string>
+    <string name="places_move_down">Move down</string>
+    <string name="places_delete_confirm_title">Delete “%1$s”?</string>
+    <string name="places_delete_confirm_body">This place will be removed from your list. Cached history stays intact if you add it again later.</string>
+    <string name="places_empty">No saved places yet.</string>
+
+    <!-- Stats screen -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_total_off">Without power</string>
+    <string name="stats_avg_per_day">Average / day</string>
+    <string name="stats_longest">Longest outage</string>
+    <string name="stats_longest_none">None</string>
+    <string name="stats_possible_note">+ %1$s possible</string>
+    <string name="stats_vs_prev_week">vs previous week</string>
+    <string name="stats_vs_prev_month">vs previous month</string>
+    <string name="stats_delta_more">+%1$s more</string>
+    <string name="stats_delta_less">−%1$s less</string>
+    <string name="stats_delta_same">Same as before</string>
+    <string name="stats_chart_title">Hours without power per day</string>
+    <string name="stats_chart_tap_hint">Tap a bar to inspect a day</string>
+    <string name="stats_chart_selected">%1$s: %2$s without power</string>
+    <string name="stats_chart_selected_maybe">%1$s: %2$s off · %3$s possible</string>
+    <string name="stats_no_data">Not enough data for this period yet. Schedules are archived automatically each day.</string>
+    <string name="stats_disclaimer">Statistics are calculated from planned outage schedules and may differ from actual emergency or unscheduled outages.</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Night</string>
+    <string name="settings_dynamic_color">Material You (dynamic colors)</string>
+    <string name="settings_dynamic_color_desc">Use Android 12+ wallpaper colors instead of the cozy paper palette</string>
+    <string name="settings_language">App language</string>
+    <string name="lang_uk">Українська</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ru">Русский</string>
+
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_notif_enable">Outage reminders</string>
+    <string name="settings_notif_enable_desc">Get notified ahead of planned transitions for saved places</string>
+    <string name="settings_notif_permission_needed">Notification permission required</string>
+    <string name="settings_notif_permission_desc">Allow notifications in Android so Svitlyk can warn you before an outage.</string>
+    <string name="settings_notif_grant">Allow</string>
+    <string name="settings_notif_open_settings">Android settings</string>
+    <string name="settings_lead_time">Remind in advance</string>
+    <string name="lead_15m">15 min</string>
+    <string name="lead_30m">30 min</string>
+    <string name="lead_60m">60 min</string>
+    <string name="settings_notify_back">Notify when power returns</string>
+    <string name="settings_notify_back_desc">Alert when power is scheduled to come back</string>
+    <string name="settings_notify_possible">Warn on possible outages</string>
+    <string name="settings_notify_possible_desc">Notify about uncertain (“grey zone”) intervals</string>
+    <string name="settings_alarm_note">Svitlyk uses battery-friendly system alarms without requiring exact alarm permissions. Reminders may arrive a few minutes early or late.</string>
+
+    <string name="settings_section_sync">Background sync</string>
+    <string name="settings_refresh_interval">Refresh interval</string>
+    <string name="interval_30m">30 min</string>
+    <string name="interval_1h">1 h</string>
+    <string name="interval_2h">2 h</string>
+    <string name="interval_4h">4 h</string>
+    <string name="settings_refresh_now">Refresh now</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_tagline">Crafted with warmth by rienquunreve</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_website">rienquunreve.com</string>
+    <string name="settings_github">Source code on GitHub</string>
+
+    <!-- Notifications -->
+    <string name="channel_outage">Outage warnings</string>
+    <string name="channel_outage_desc">Reminders before a planned power outage</string>
+    <string name="channel_back">Power restored</string>
+    <string name="channel_back_desc">Notifications when power is scheduled to return</string>
+    <string name="notif_outage_title">%1$s · outage in %2$s</string>
+    <string name="notif_outage_text">Scheduled outage from %1$s to %2$s</string>
+    <string name="notif_possible_title">%1$s · possible outage</string>
+    <string name="notif_possible_text">Possible outage from %1$s to %2$s</string>
+    <string name="notif_back_title">%1$s · power is back</string>
+    <string name="notif_back_text">Scheduled power ON until %1$s</string>
+
+    <!-- Widgets -->
+    <string name="widget_small_name">Svitlyk · Status</string>
+    <string name="widget_small_desc">Current power status and countdown</string>
+    <string name="widget_medium_name">Svitlyk · Day timeline</string>
+    <string name="widget_medium_desc">Current status and today\'s 24-hour schedule bar</string>
+    <string name="widget_setup_prompt">Open Svitlyk to add a place</string>
+</resources>
