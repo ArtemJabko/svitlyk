@@ -10,6 +10,7 @@ import ua.rienquunreve.svitlyk.data.provider.ProviderRegistry
 import ua.rienquunreve.svitlyk.data.provider.YasnoAddressLookup
 import ua.rienquunreve.svitlyk.data.repo.PlacesRepository
 import ua.rienquunreve.svitlyk.data.repo.ScheduleRepository
+import ua.rienquunreve.svitlyk.data.update.UpdateChecker
 import ua.rienquunreve.svitlyk.notify.AlarmScheduler
 import ua.rienquunreve.svitlyk.notify.Notifier
 import ua.rienquunreve.svitlyk.sync.ScheduleSync
@@ -27,6 +28,7 @@ class AppContainer(context: Context) {
 
     val registry: ProviderRegistry = ProviderRegistry.production(http)
     val yasnoLookup = YasnoAddressLookup(http)
+    val updateChecker = UpdateChecker(http)
 
     val settings = SettingsRepository(appContext)
     val places = PlacesRepository(database)

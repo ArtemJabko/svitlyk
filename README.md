@@ -1,6 +1,6 @@
 # Svitlyk (Світлик)
 
-[![Android CI](https://github.com/ArtemJabko/svitlyk/actions/workflows/android.yml/badge.svg)](https://github.com/ArtemJabko/svitlyk/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/ArtemJabko/svitlyk?color=ac765d)](https://github.com/ArtemJabko/svitlyk/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-b77a60.svg)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-9ca77e.svg)](https://kotlinlang.org)
 [![Min SDK](https://img.shields.io/badge/Min%20SDK-26%20(Android%208.0)-74655c.svg)](https://developer.android.com)
@@ -26,12 +26,13 @@ A calm, cozy, open-source Android app for tracking planned power-outage schedule
 ## Features
 
 - **Live Power Status & Countdown** — At-a-glance status card (`Світло є · до 13:00 · ще 1 год 11 хв`) with a draining radial progress ring, next outage time, operator notices, and freshness attribution.
-- **24-Hour Visual Timeline** — Color-coded sage (`ON`), terracotta (`OFF`), and hatched amber (`POSSIBLE`) bars for today and tomorrow with a live current-time marker, plus expandable merged intervals and 30-minute slot grids.
+- **Interactive 24-Hour Visual Timeline** — Color-coded sage (`ON`), terracotta (`OFF`), and hatched amber (`POSSIBLE`) bars for today and tomorrow with a live current-time marker, tap/scrub interval inspection directly on the bar, plus expandable merged intervals and 30-minute slot grids.
+- **Share Schedule as a Pastel PNG Card** — Render a clean 1080px-wide Light or Night schedule card (place, queue, 24h bar, intervals & total outage hours) and share it straight to Telegram or family chats via Android Share Sheet.
 - **Built-in Address-to-Queue Finder (YASNO)** — Search your city/street/house directly inside the onboarding wizard for Kyiv (60 queues `1.1`–`60.1`) and Dnipropetrovsk Oblast (`1.1`–`18.1` / `1.1`–`6.2`), or pick a queue directly with instant filtering.
 - **Multiple Saved Places** — Track *Home*, *Work*, *Parents*, *Country house*, or custom places with reordering and widget pinning.
 - **Home-Screen Widgets (Jetpack Glance)** — Small (`2×2` status & countdown) and Medium (`4×2` status + today's 24h Canvas-rendered mini timeline) widgets in pastel paper Light & Night themes.
 - **Outage Statistics** — Weekly and monthly totals, average hours/day, longest continuous outage, like-for-like comparison against the previous period, and an interactive pure-Compose Canvas bar chart archived locally in Room.
-- **Polite Reminders** — Pre-outage warnings (15 / 30 / 60 min lead time), optional power-restored & possible-outage alerts, Android 13+ `POST_NOTIFICATIONS` permission flow, and battery-friendly inexact `AlarmManager` wake-ups (no intrusive `SCHEDULE_EXACT_ALARM` permission required).
+- **Polite Reminders & Update Check** — Pre-outage warnings (15 / 30 / 60 min lead time), optional power-restored & possible-outage alerts, battery-friendly inexact `AlarmManager` wake-ups, and an in-app GitHub Releases update checker.
 - **Theme & Localization** — Signature warm paper Light & Espresso Night palette by default, Android 12+ Material You dynamic color toggle, and in-app language switching (**Українська**, **English**, **Русский**).
 - **Offline Demo Mode** — Includes an offline demo region at the bottom of the region picker so anyone can explore the full UI and 35-day stats without network access.
 
@@ -84,6 +85,10 @@ app/src/main/java/ua/rienquunreve/svitlyk/
 
 ---
 
+## Download
+
+Grab the latest signed release APK (~3.2 MB, R8-minified) from **[GitHub Releases](https://github.com/ArtemJabko/svitlyk/releases)** (Android 8.0+ / API 26+).
+
 ## Build & Test
 
 ### Requirements
@@ -92,7 +97,7 @@ app/src/main/java/ua/rienquunreve/svitlyk/
 
 ### Commands
 ```bash
-# Run all unit tests (domain math, DST, stats, notifications, and live-captured provider fixtures)
+# Run all unit tests (domain math, DST, stats, notifications, update checker, and live-captured provider fixtures)
 ./gradlew testDebugUnitTest
 
 # Run Android Lint
@@ -100,9 +105,12 @@ app/src/main/java/ua/rienquunreve/svitlyk/
 
 # Build debug APK
 ./gradlew assembleDebug
+
+# Build R8-minified release APK (copy keystore.properties.example -> keystore.properties to sign)
+./gradlew assembleRelease
 ```
 
-The built APK will be located at `app/build/outputs/apk/debug/app-debug.apk`.
+The built APKs are output to `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/release/app-release.apk`.
 
 ---
 

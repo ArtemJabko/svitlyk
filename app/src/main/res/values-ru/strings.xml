@@ -57,6 +57,17 @@
     <string name="refresh_action">Обновить</string>
     <string name="refresh_error_prefix">Ошибка обновления: %1$s</string>
     <string name="add_place_chip">Добавить</string>
+    <string name="share_schedule_action">Поделиться графиком</string>
+    <string name="share_schedule_chooser">Поделиться графиком</string>
+    <string name="share_outages_heading">Плановые отключения</string>
+    <string name="share_total_off">Всего без света: %1$s</string>
+    <string name="share_total_off_and_maybe">Без света: %1$s · Возможные: %2$s</string>
+    <string name="share_footer_brand">Світлик · rienquunreve.com</string>
+    <string name="share_updated_at">Обновлено %1$s</string>
+    <string name="share_error">Не удалось создать карточку</string>
+    <string name="timeline_bar_cd">24-часовая шкала графика. Нажмите или проведите пальцем для просмотра интервалов.</string>
+    <string name="timeline_inspect_hint">Нажмите на шкалу для деталей</string>
+    <string name="timeline_clear_selection">Скрыть подсказку</string>
 
     <!-- Onboarding & place editor -->
     <string name="onboarding_welcome_title">Привет, это Світлик</string>
@@ -169,6 +180,14 @@
     <string name="settings_version">Версия %1$s</string>
     <string name="settings_website">rienquunreve.com</string>
     <string name="settings_github">Исходный код на GitHub</string>
+    <string name="settings_check_updates">Проверить обновления</string>
+    <string name="settings_checking_updates">Проверяем обновления…</string>
+    <string name="settings_update_up_to_date">У вас последняя версия</string>
+    <string name="settings_update_no_release">Опубликованных релизов пока нет</string>
+    <string name="settings_update_network_error">Ошибка сети</string>
+    <string name="settings_update_available">Доступно обновление: v%1$s</string>
+    <string name="settings_update_download">Скачать</string>
+    <string name="settings_update_open_release">Страница релиза</string>
 
     <!-- Notifications -->
     <string name="channel_outage">Предупреждения об отключениях</string>

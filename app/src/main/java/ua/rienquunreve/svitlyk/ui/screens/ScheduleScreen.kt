@@ -2,10 +2,12 @@ package ua.rienquunreve.svitlyk.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PowerOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import ua.rienquunreve.svitlyk.R
 import ua.rienquunreve.svitlyk.domain.model.DaySchedule
 import ua.rienquunreve.svitlyk.domain.model.Place
@@ -63,6 +68,7 @@ import ua.rienquunreve.svitlyk.domain.model.SLOTS_PER_DAY
 import ua.rienquunreve.svitlyk.domain.model.SLOT_MINUTES
 import ua.rienquunreve.svitlyk.domain.model.SlotState
 import ua.rienquunreve.svitlyk.domain.stats.StatsCalculator
+import ua.rienquunreve.svitlyk.domain.time.DaySegment
 import ua.rienquunreve.svitlyk.domain.time.KyivTime
 import ua.rienquunreve.svitlyk.domain.time.PowerStatus
 import ua.rienquunreve.svitlyk.domain.time.ScheduleMath
@@ -71,6 +77,7 @@ import ua.rienquunreve.svitlyk.ui.components.DayTimelineBar
 import ua.rienquunreve.svitlyk.ui.components.PlaceSwitcherRow
 import ua.rienquunreve.svitlyk.ui.components.StatusProgressRing
 import ua.rienquunreve.svitlyk.ui.components.TimelineLegendRow
+import ua.rienquunreve.svitlyk.ui.share.ScheduleShareRenderer
 import ua.rienquunreve.svitlyk.ui.text.Format
 import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
 import java.time.Duration
@@ -90,11 +97,41 @@ fun ScheduleScreen(
     val context = LocalContext.current
     val locale = Format.locale(context)
     val semantic = SvitlykTheme.semantic
+    val scope = rememberCoroutineScope()
+    var isSharing by remember { mutableStateOf(false) }
 
     val place = state.selectedPlace
     val region = state.selectedRegion
     val nowLocal = state.now.atZone(KyivTime.ZONE).toLocalTime()
     val nowFraction = (nowLocal.hour * 60 + nowLocal.minute) / (24f * 60f)
+    val updatedInstant = state.fetchState?.sourceUpdatedAt ?: state.fetchState?.lastSuccessAt
+    val defaultShareDay = state.todaySchedule ?: state.tomorrowSchedule
+
+    fun shareDay(day: DaySchedule) {
+        val activePlace = place ?: return
+        if (isSharing) return
+        isSharing = true
+        scope.launch {
+            try {
+                val res = ScheduleShareRenderer.shareSchedule(
+                    context = context,
+                    place = activePlace,
+                    region = region,
+                    day = day,
+                    today = state.today,
+                    now = state.now,
+                    status = if (day.date == state.today) state.status else null,
+                    updatedAt = updatedInstant,
+                    isDark = semantic.isDark,
+                )
+                if (res.isFailure) {
+                    Toast.makeText(context, R.string.share_error, Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                isSharing = false
+            }
+        }
+    }
 
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -124,6 +161,18 @@ fun ScheduleScreen(
                                 text = region.name.get(locale),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = semantic.muted,
+                            )
+                        }
+                    }
+                    if (place != null && defaultShareDay != null) {
+                        IconButton(
+                            onClick = { shareDay(defaultShareDay) },
+                            enabled = !isSharing,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = stringResource(R.string.share_schedule_action),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -270,6 +319,9 @@ fun ScheduleScreen(
                     now = state.now,
                     nowFraction = nowFraction,
                     emptyText = stringResource(R.string.status_no_data_body),
+                    onShare = if (place != null && state.todaySchedule != null && !isSharing) {
+                        { shareDay(state.todaySchedule) }
+                    } else null,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
@@ -283,6 +335,9 @@ fun ScheduleScreen(
                     now = state.now,
                     nowFraction = null,
                     emptyText = stringResource(R.string.schedule_tomorrow_missing),
+                    onShare = if (place != null && state.tomorrowSchedule != null && !isSharing) {
+                        { shareDay(state.tomorrowSchedule) }
+                    } else null,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
@@ -516,21 +571,33 @@ private fun DayScheduleCard(
     now: Instant,
     nowFraction: Float?,
     emptyText: String,
+    onShare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val semantic = SvitlykTheme.semantic
     var expanded by rememberSaveable(date.toString()) { mutableStateOf(date == today) }
     var showHalfHourGrid by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var selectedSegment by remember(day) { mutableStateOf<DaySegment?>(null) }
 
     val stat = remember(day) { day?.let { StatsCalculator.dayStat(it) } }
     val intervals = remember(day) { day?.let { ScheduleMath.intervalsForDay(it) }.orEmpty() }
+    val clearClickModifier = if (selectedSegment != null) {
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+        ) { selectedSegment = null }
+    } else {
+        Modifier
+    }
 
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, semantic.line),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(clearClickModifier),
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -538,7 +605,7 @@ private fun DayScheduleCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "${Format.dayName(context, date, today)} · ${Format.shortDate(context, date)}",
                         style = MaterialTheme.typography.titleMedium,
@@ -556,9 +623,22 @@ private fun DayScheduleCard(
                         )
                     }
                 }
+                if (onShare != null) {
+                    IconButton(
+                        onClick = onShare,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.share_schedule_action),
+                            tint = semantic.muted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
             if (day == null) {
                 Text(
@@ -571,6 +651,8 @@ private fun DayScheduleCard(
                 DayTimelineBar(
                     day = day,
                     nowFraction = nowFraction,
+                    selectedSegment = selectedSegment,
+                    onSelectSegment = { selectedSegment = it },
                 )
 
                 Spacer(Modifier.height(10.dp))

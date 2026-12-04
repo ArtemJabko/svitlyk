@@ -11,3 +11,7 @@
 .kotlin/
 *.apk
 !docs/**/*.apk
+*.jks
+*.keystore
+keystore.properties
+release-artifacts/

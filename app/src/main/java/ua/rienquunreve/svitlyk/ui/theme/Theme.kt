@@ -21,6 +21,7 @@ import ua.rienquunreve.svitlyk.domain.model.SlotState
 
 @Immutable
 data class SvitlykSemanticColors(
+    val isDark: Boolean,
     val powerOn: Color,
     val powerOnContainer: Color,
     val onPowerOnContainer: Color,
@@ -65,6 +66,7 @@ data class SvitlykSemanticColors(
 }
 
 private val LightSemanticColors = SvitlykSemanticColors(
+    isDark = false,
     powerOn = SageDeep,
     powerOnContainer = SageSoft,
     onPowerOnContainer = SageInk,
@@ -85,6 +87,7 @@ private val LightSemanticColors = SvitlykSemanticColors(
 )
 
 private val DarkSemanticColors = SvitlykSemanticColors(
+    isDark = true,
     powerOn = NightSage,
     powerOnContainer = NightSageContainer,
     onPowerOnContainer = NightSageInk,

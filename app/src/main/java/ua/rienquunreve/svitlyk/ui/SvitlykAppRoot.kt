@@ -203,6 +203,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                         MainTab.SETTINGS -> SettingsScreen(
                             settings = state.settings,
                             isRefreshing = state.isRefreshing,
+                            updateState = state.updateState,
                             onThemeMode = viewModel::setThemeMode,
                             onDynamicColor = viewModel::setDynamicColor,
                             onNotificationsEnabled = viewModel::setNotificationsEnabled,
@@ -211,6 +212,7 @@ fun SvitlykAppRoot(viewModel: SvitlykViewModel) {
                             onNotifyPossible = viewModel::setNotifyPossible,
                             onRefreshIntervalMinutes = viewModel::setRefreshIntervalMinutes,
                             onRefreshNow = { viewModel.refresh(force = true) },
+                            onCheckUpdates = viewModel::checkForUpdates,
                             modifier = Modifier.padding(innerPadding),
                         )
                     }

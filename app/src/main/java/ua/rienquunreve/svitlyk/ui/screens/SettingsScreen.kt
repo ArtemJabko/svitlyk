@@ -29,10 +29,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +65,9 @@ import ua.rienquunreve.svitlyk.BuildConfig
 import ua.rienquunreve.svitlyk.R
 import ua.rienquunreve.svitlyk.data.prefs.Settings
 import ua.rienquunreve.svitlyk.data.prefs.ThemeMode
+import ua.rienquunreve.svitlyk.data.update.UpdateCheckResult
+import ua.rienquunreve.svitlyk.data.update.UpdateChecker
+import ua.rienquunreve.svitlyk.ui.UpdateUiState
 import ua.rienquunreve.svitlyk.ui.text.Format
 import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
 
@@ -70,6 +76,7 @@ import ua.rienquunreve.svitlyk.ui.theme.SvitlykTheme
 fun SettingsScreen(
     settings: Settings,
     isRefreshing: Boolean,
+    updateState: UpdateUiState,
     onThemeMode: (ThemeMode) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
     onNotificationsEnabled: (Boolean) -> Unit,
@@ -78,6 +85,7 @@ fun SettingsScreen(
     onNotifyPossible: (Boolean) -> Unit,
     onRefreshIntervalMinutes: (Int) -> Unit,
     onRefreshNow: () -> Unit,
+    onCheckUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -379,11 +387,119 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)} · ${stringResource(R.string.settings_about_tagline)}",
+                    text = "${stringResource(R.string.settings_version, "v${BuildConfig.VERSION_NAME}")} · ${stringResource(R.string.settings_about_tagline)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = semantic.muted,
                 )
                 Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = semantic.line)
+
+                // Check for updates action
+                val isCheckingUpdate = updateState is UpdateUiState.Checking
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isCheckingUpdate, onClick = onCheckUpdates)
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = if (isCheckingUpdate) {
+                            stringResource(R.string.settings_checking_updates)
+                        } else {
+                            stringResource(R.string.settings_check_updates)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (isCheckingUpdate) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                }
+
+                if (updateState is UpdateUiState.Done) {
+                    when (val result = updateState.result) {
+                        is UpdateCheckResult.UpdateAvailable -> {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = semantic.powerOnContainer,
+                                border = BorderStroke(1.dp, semantic.powerOn.copy(alpha = 0.3f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_update_available, result.latestVersion),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = semantic.onPowerOnContainer,
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = { openUrl(result.apkDownloadUrl ?: result.releaseUrl) },
+                                            shape = RoundedCornerShape(12.dp),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Download,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(R.string.settings_update_download))
+                                        }
+                                        if (result.apkDownloadUrl != null) {
+                                            OutlinedButton(
+                                                onClick = { openUrl(result.releaseUrl) },
+                                                shape = RoundedCornerShape(12.dp),
+                                                border = BorderStroke(1.dp, semantic.line),
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                            ) {
+                                                Text(stringResource(R.string.settings_update_open_release))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        is UpdateCheckResult.UpToDate -> {
+                            Text(
+                                text = stringResource(R.string.settings_update_up_to_date),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = semantic.powerOn,
+                                modifier = Modifier.padding(bottom = 10.dp),
+                            )
+                        }
+                        UpdateCheckResult.NoReleaseYet -> {
+                            Text(
+                                text = stringResource(R.string.settings_update_no_release),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = semantic.muted,
+                                modifier = Modifier.padding(bottom = 10.dp),
+                            )
+                        }
+                        is UpdateCheckResult.NetworkError -> {
+                            Text(
+                                text = stringResource(R.string.settings_update_network_error),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(bottom = 10.dp),
+                            )
+                        }
+                    }
+                }
+
                 HorizontalDivider(color = semantic.line)
                 LinkRow(
                     icon = Icons.Rounded.Language,
@@ -394,7 +510,7 @@ fun SettingsScreen(
                 LinkRow(
                     icon = Icons.Rounded.Code,
                     title = stringResource(R.string.settings_github),
-                    onClick = { openUrl("https://github.com/ArtemJabko/svitlyk") },
+                    onClick = { openUrl(UpdateChecker.REPO_URL) },
                 )
             }
         }
