@@ -57,9 +57,9 @@ object Format {
 
     fun stateTitle(context: Context, state: SlotState): String = context.getString(
         when (state) {
-            SlotState.ON -> R.string.state_on
-            SlotState.OFF -> R.string.state_off
-            SlotState.MAYBE -> R.string.state_maybe
+            SlotState.ON -> R.string.power_state_on
+            SlotState.OFF -> R.string.power_state_off
+            SlotState.MAYBE -> R.string.power_state_maybe
         },
     )
 

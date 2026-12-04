@@ -575,32 +575,31 @@ private fun DayScheduleCard(
 
                 Spacer(Modifier.height(10.dp))
 
+                TimelineLegendRow(modifier = Modifier.fillMaxWidth())
+
+                Spacer(Modifier.height(8.dp))
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { expanded = !expanded }
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    TimelineLegendRow()
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { expanded = !expanded }
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = if (expanded) stringResource(R.string.collapse_breakdown)
-                            else stringResource(R.string.expand_breakdown),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Icon(
-                            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    Text(
+                        text = if (expanded) stringResource(R.string.collapse_breakdown)
+                        else stringResource(R.string.expand_breakdown),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
 
                 AnimatedVisibility(visible = expanded) {

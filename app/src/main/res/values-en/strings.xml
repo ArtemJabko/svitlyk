@@ -9,9 +9,9 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Power states -->
-    <string name="state_on">Power is ON</string>
-    <string name="state_off">Power is OFF</string>
-    <string name="state_maybe">Possible outage</string>
+    <string name="power_state_on">Power is ON</string>
+    <string name="power_state_off">Power is OFF</string>
+    <string name="power_state_maybe">Possible outage</string>
     <string name="state_on_short">Power ON</string>
     <string name="state_off_short">No power</string>
     <string name="state_maybe_short">Possible</string>

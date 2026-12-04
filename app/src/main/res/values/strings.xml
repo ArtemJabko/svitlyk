@@ -9,9 +9,9 @@
     <string name="nav_settings">Налаштування</string>
 
     <!-- Power states -->
-    <string name="state_on">Світло є</string>
-    <string name="state_off">Немає світла</string>
-    <string name="state_maybe">Можливе відключення</string>
+    <string name="power_state_on">Світло є</string>
+    <string name="power_state_off">Немає світла</string>
+    <string name="power_state_maybe">Можливе відключення</string>
     <string name="state_on_short">Є світло</string>
     <string name="state_off_short">Немає</string>
     <string name="state_maybe_short">Можливе</string>

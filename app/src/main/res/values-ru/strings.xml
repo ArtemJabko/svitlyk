@@ -9,9 +9,9 @@
     <string name="nav_settings">Настройки</string>
 
     <!-- Power states -->
-    <string name="state_on">Свет есть</string>
-    <string name="state_off">Нет света</string>
-    <string name="state_maybe">Возможное отключение</string>
+    <string name="power_state_on">Свет есть</string>
+    <string name="power_state_off">Нет света</string>
+    <string name="power_state_maybe">Возможное отключение</string>
     <string name="state_on_short">Есть свет</string>
     <string name="state_off_short">Нет света</string>
     <string name="state_maybe_short">Возможное</string>
